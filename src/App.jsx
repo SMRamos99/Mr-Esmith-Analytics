@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import AuthGate from './components/AuthGate'
+import Alerts from './components/Alerts'
+import FilterBar from './components/FilterBar'
+import ReportBuilder from './components/ReportBuilder'
+import EventsTable from './components/EventsTable'
+import { WidgetView } from './components/widgets'
+import { useFilterOptions, useFilters, useOverview } from './hooks/hooks'
+import { isDemo, supabase } from './lib/supabase'
+import { DEFAULT_TITLES, exportEventsCsv, exportReportCsv, exportReportPdf } from './lib/export'
+
+const NAV = [
+  { id: 'panel', label: 'Panel', icon: 'M4 13h6V4H4v9zm0 7h6v-5H4v5zm8 0h8V11h-8v9zm0-16v5h8V4h-8z' },
+  { id: 'eventos', label: 'Eventos', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { id: 'reportes', label: 'Reportes', icon: 'M7 3h8l4 4v14H7V3zm8 0v4h4M10 12h6M10 16h6' },
+]
+const PANEL_ITEMS = [
+  { type: 'timeseries', cls: 'span-8' },
+  { type: 'tenants', cls: 'span-4' },
+  { type: 'newreturning', cls: 'span-6' },
+  { type: 'cost', cls: 'span-6' },
+  { type: 'systems', cls: 'span-5' },
+  { type: 'flags', cls: 'span-7' },
+  { type: 'retention', cls: 'span-12' },
+  { type: 'compare', cls: 'span-12' },
+  { type: 'heatmap', cls: 'span-12' },
+  { type: 'table', cls: 'span-12' },
+]
+const TV_ITEMS = [
+  { type: 'timeseries', cls: 'span-8' },
+  { type: 'tenants', cls: 'span-4' },
+  { type: 'flags', cls: 'span-6' },
+  { type: 'heatmap', cls: 'span-6' },
+]
+// El panel exporta todo menos la comparación A/B (requiere elegir segmentos: se usa en Reportes)
+const PANEL_EXPORT = ['kpis', 'timeseries', 'newreturning', 'cost', 'tenants', 'systems', 'flags', 'retention', 'heatmap', 'table']
+  .map((type) => ({ type, title: DEFAULT_TITLES[type] }))
+
+function Shell() {
+  const { filters, update, replaceAll } = useFilters()
+  const options = useFilterOptions()
+  const a = useOverview(filters)
+  const [toast, setToast] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [alertTick, setAlertTick] = useState(0)
+  const tv = filters.tv
+
+  const notify = useCallback((msg, isError = false) => {
+    setToast({ msg, isError, k: Date.now() })
+    setTimeout(() => setToast((t) => (t && Date.now() - t.k >= 3900 ? null : t)), 4000)
+  }, [])
+
+  // Alertas: se recalculan cada 5 minutos. Modo TV: los datos se refrescan cada minuto.
+  useEffect(() => {
+    const t = setInterval(() => setAlertTick((x) => x + 1), 300000)
+    return () => clearInterval(t)
+  }, [])
+  const reload = a.reload
+  useEffect(() => {
+    if (!tv) return
+    const t = setInterval(() => { reload(); setAlertTick((x) => x + 1) }, 60000)
+    return () => clearInterval(t)
+  }, [tv, reload])
+
+  const setTv = useCallback((on) => {
+    update({ tv: on }, { push: true })
+    try {
+      if (on) document.documentElement.requestFullscreen?.()?.catch(() => {})
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    } catch { /* pantalla completa es opcional */ }
+  }, [update])
+  useEffect(() => {
+    if (!tv) return
+    const onKey = (e) => { if (e.key === 'Escape') setTv(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tv, setTv])
+
+  const labels = {
+    tenants: Object.fromEntries((options.data?.tenants ?? []).map((o) => [o.value, o.label])),
+    systems: Object.fromEntries((options.data?.systems ?? []).map((o) => [o.value, o.label])),
+  }
+
+  const onExport = useCallback(async (kind, { title, items }) => {
+    if (!a.data) throw new Error('Espera a que carguen los datos para exportar.')
+    const prepared = items.map((i) => ({ ...i, wid: i.uid ?? i.type, title: i.title || DEFAULT_TITLES[i.type] }))
+    const args = { title, items: prepared, data: a.data, filters, labels }
+    if (kind === 'pdf') await exportReportPdf(args)
+    else await exportReportCsv(args)
+    notify(kind === 'pdf' ? 'PDF generado' : 'CSV generado')
+  }, [a.data, filters, labels, notify])
+
+  const run = async (kind) => {
+    setBusy(kind)
+    try {
+      if (kind === 'csv') {
+        const r = await exportEventsCsv(filters)
+        notify(r.truncated ? `CSV con los primeros ${r.count.toLocaleString('es-PE')} de ${r.total.toLocaleString('es-PE')} eventos (tope de exportación)` : `CSV con ${r.count.toLocaleString('es-PE')} eventos`)
+      } else {
+        await onExport('pdf', { title: 'Reporte Perú City', items: PANEL_EXPORT })
+      }
+    } catch (e) { notify(e.message, true) }
+    setBusy('')
+  }
+
+  const view = filters.view
+  const go = (v) => update({ view: v }, { push: true })
+  const common = { filters, a, options: options.data, update }
+
+  if (tv) {
+    return (
+      <div className="shell tv">
+        <div className="tv-bar">
+          <span><b>Perú City</b> · Analytics</span>
+          <span className="range-note">{filters.from} → {filters.to} · se actualiza cada minuto</span>
+          <button type="button" className="btn" onClick={() => setTv(false)}>Salir del modo TV (Esc)</button>
+        </div>
+        {isDemo && <div className="demo" role="status"><b>Modo demo</b> · datos simulados</div>}
+        <Alerts tick={alertTick} />
+        <div className="grid">
+          <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>
+          {TV_ITEMS.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} update={undefined} />)}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="shell">
+      <nav className="side" aria-label="Navegación principal">
+        <div className="brand"><span className="mark">PC</span><div><b>Perú City</b><small>Analytics · Ludiq</small></div></div>
+        <ul>
+          {NAV.map((n) => (
+            <li key={n.id}>
+              <button type="button" className={view === n.id ? 'on' : ''} aria-current={view === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.icon} /></svg>
+                <span>{n.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="tv-btn" onClick={() => setTv(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+          <span>Modo TV</span>
+        </button>
+        {!isDemo && <button type="button" className="signout" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>}
+      </nav>
+
+      <div className="main">
+        {isDemo && (
+          <div className="demo" role="status">
+            <b>Modo demo</b> · datos simulados. Configura <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>.env</code> para ver datos reales.
+          </div>
+        )}
+        <header className="top">
+          <div>
+            <h1>{NAV.find((n) => n.id === view).label}</h1>
+            <p>Analítica de flags y eventos de los scripts de Perú City</p>
+          </div>
+          {view !== 'reportes' && (
+            <div className="top-actions">
+              <button type="button" className="btn" disabled={!!busy} onClick={() => run('csv')}>{busy === 'csv' ? 'Exportando…' : 'Exportar CSV'}</button>
+              <button type="button" className="btn primary" disabled={!!busy || !a.data} onClick={() => run('pdf')}>{busy === 'pdf' ? 'Generando…' : 'Exportar PDF'}</button>
+            </div>
+          )}
+        </header>
+        <Alerts tick={alertTick} />
+        <FilterBar filters={filters} update={update} replaceAll={replaceAll} options={options} notify={notify} />
+
+        <main>
+          <AnimatePresence mode="wait">
+            <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              {view === 'panel' && (
+                <div className="grid">
+                  <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>
+                  {PANEL_ITEMS.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />)}
+                </div>
+              )}
+              {view === 'eventos' && <EventsTable title="Eventos" filters={filters} pageSize={25} />}
+              {view === 'reportes' && (
+                <ReportBuilder filters={filters} a={a} options={options.data} onApplyQuery={replaceAll} onExport={onExport} notify={notify} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div key={toast.k} className={`toast${toast.isError ? ' err' : ''}`} role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            {toast.msg}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export default function App() {
+  return <AuthGate><Shell /></AuthGate>
+}

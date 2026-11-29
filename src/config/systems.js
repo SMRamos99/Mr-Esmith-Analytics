@@ -1,0 +1,65 @@
+/**
+ * Registro de sistemas (una entrada por tabla de eventos).
+ *
+ * Para agregar un sistema nuevo:
+ *   1. Agrega otra entrada a SYSTEMS (mismo formato).
+ *   2. Ejecuta `npm run gen:sql` (regenera sql/02_vista_eventos.sql).
+ *   3. Aplica ese SQL en Supabase.
+ *
+ * Mapeo de columnas (nombres REALES de la tabla; verificados contra la BD):
+ *   idColumn         -> id único del evento
+ *   tenantColumn     -> columna con el cliente. Si la tabla no la tiene, usa `tenantValue` (constante)
+ *   timestampColumn  -> instante exacto del evento (timestamptz)
+ *   dateColumn       -> fecha local de Perú (date). Si es null se deriva del timestamp
+ *   userColumn       -> identificador (hash) del usuario
+ *   flagColumn       -> flag / variante / premio que se quiere comparar (opcional)
+ *   flagPrefix       -> texto que se antepone al flag al mostrarlo (opcional)
+ *   eventColumn      -> columna con el nombre del evento. Si es null, usa `eventValue` (constante)
+ *   valueColumn      -> valor numérico asociado (opcional)
+ *   valueIsCost      -> true si `valueColumn` es dinero que gasta el cliente (premios en soles)
+ *   sessionColumn    -> columna de sesión (opcional). Si es null, una "sesión" = usuario-día único
+ */
+export const SYSTEMS = [
+  {
+    id: 'entel_ruleta',
+    label: 'Ruleta Entel',
+    table: 'entel_ruleta_giros',
+    idColumn: 'evento_id',
+    tenantColumn: null,
+    tenantValue: 'entel',
+    timestampColumn: 'creado_en',
+    dateColumn: 'fecha_peru',
+    userColumn: 'jugador_hash',
+    flagColumn: 'premio_soles',
+    flagPrefix: 'S/ ',
+    eventColumn: null,
+    eventValue: 'giro',
+    valueColumn: 'premio_soles',
+    valueIsCost: true, // el valor es un premio en soles que paga el cliente -> alimenta "Costo de premios"
+    sessionColumn: null,
+  },
+]
+
+/** Nombres de clientes para mostrar. Si un tenant no aparece aquí se muestra su id. */
+export const TENANT_LABELS = {
+  entel: 'Entel',
+}
+
+/** Solo para el modo demo: sistemas y clientes simulados con la forma del esquema real. */
+export const DEMO_SYSTEMS = [
+  { id: 'ruleta_giros', label: 'Ruleta de premios (demo)' },
+  { id: 'trivia_respuestas', label: 'Trivia (demo)' },
+]
+export const DEMO_TENANT_LABELS = {
+  entel: 'Entel (demo)',
+  demo_banco: 'Banco Demo',
+  demo_retail: 'Retail Demo',
+  demo_bebidas: 'Bebidas Demo',
+}
+
+export const systemLabel = (id, demo = false) => {
+  const list = demo ? DEMO_SYSTEMS : SYSTEMS
+  return list.find((s) => s.id === id)?.label ?? id
+}
+export const tenantLabel = (id, demo = false) =>
+  (demo ? DEMO_TENANT_LABELS : TENANT_LABELS)[id] ?? id

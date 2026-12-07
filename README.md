@@ -22,7 +22,7 @@ Sin `.env` la app arranca en **modo demo** (aviso visible): 4 clientes y 2 siste
 
 ## Esquema real encontrado (Fase 0)
 
-Solo existe `public.entel_ruleta_giros` (0 filas al momento de revisar): `evento_id uuid PK`, `jugador_hash text`, `premio_soles int` (250/500/1000/2000/3500/5000), `fecha_peru date`, `creado_en timestamptz`. Restricción única `(jugador_hash, fecha_peru)` = un giro por jugador al día. RLS activado y **sin políticas**.
+Solo existe `public.entel_ruleta_giros` (0 filas al momento de revisar): `evento_id uuid PK`, `jugador_hash text`, `premio_soles int` (200/400/800/2000/4500/10000), `fecha_peru date`, `creado_en timestamptz`. Restricción única `(jugador_hash, fecha_peru)` = un giro por jugador al día. RLS activado y **sin políticas**.
 
 Supuestos que de ahí salen (están en `src/config/systems.js` y en los SQL):
 - No hay columna de cliente: el tenant es la constante `entel`.

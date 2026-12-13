@@ -32,3 +32,29 @@ drop policy if exists client_read_own_tenant on public.entel_ruleta_giros;
 create policy client_read_own_tenant on public.entel_ruleta_giros
   for select to authenticated
   using (public.current_tenant() = 'entel');
+
+-- ── Tablas nuevas de Entel: mismas dos políticas (todas pertenecen al tenant 'entel').
+-- Las inserciones del juego siguen sin política: deben usar service_role o una Edge Function.
+alter table public.entel_racha_eventos enable row level security;
+
+drop policy if exists internal_read_all on public.entel_racha_eventos;
+create policy internal_read_all on public.entel_racha_eventos
+  for select to authenticated
+  using (public.is_internal());
+
+drop policy if exists client_read_own_tenant on public.entel_racha_eventos;
+create policy client_read_own_tenant on public.entel_racha_eventos
+  for select to authenticated
+  using (public.current_tenant() = 'entel');
+
+alter table public.entel_trabajo_eventos enable row level security;
+
+drop policy if exists internal_read_all on public.entel_trabajo_eventos;
+create policy internal_read_all on public.entel_trabajo_eventos
+  for select to authenticated
+  using (public.is_internal());
+
+drop policy if exists client_read_own_tenant on public.entel_trabajo_eventos;
+create policy client_read_own_tenant on public.entel_trabajo_eventos
+  for select to authenticated
+  using (public.current_tenant() = 'entel');

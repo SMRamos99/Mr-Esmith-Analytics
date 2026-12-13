@@ -18,6 +18,7 @@
  *   valueColumn      -> valor numérico asociado (opcional)
  *   valueIsCost      -> true si `valueColumn` es dinero que gasta el cliente (premios en soles)
  *   sessionColumn    -> columna de sesión (opcional). Si es null, una "sesión" = usuario-día único
+ *   onlyWhere        -> { column, equals } para dejar fuera filas de la vista (p. ej. origen de pruebas)
  */
 export const SYSTEMS = [
   {
@@ -37,6 +38,45 @@ export const SYSTEMS = [
     valueColumn: 'premio_soles',
     valueIsCost: true, // el valor es un premio en soles que paga el cliente -> alimenta "Costo de premios"
     sessionColumn: null,
+  },
+  {
+    // Racha diaria: un reclamo por jugador y día, y un carro entregado por jugador.
+    // `jugador_nombre` (usuario de Roblox) NO se expone en la vista a propósito.
+    id: 'entel_racha',
+    label: 'Racha Entel',
+    table: 'entel_racha_eventos',
+    idColumn: 'evento_id',
+    tenantColumn: null,
+    tenantValue: 'entel',
+    timestampColumn: 'creado_en',
+    dateColumn: 'fecha_peru',
+    userColumn: 'jugador_id',
+    flagColumn: 'dia_racha', // día de la racha (1 a 7)
+    flagPrefix: 'Día ',
+    eventColumn: 'tipo', // reclamo | auto_entregado
+    valueColumn: 'premio_soles',
+    valueIsCost: true,
+    sessionColumn: null,
+    onlyWhere: { column: 'origen', equals: 'publicado' }, // excluye las pruebas hechas en Roblox Studio
+  },
+  {
+    // Trabajo de técnico: inicio/salida de sesión y reparaciones de antenas.
+    // El instante real es `ocurrido_en` (`recibido_en` es cuando llegó a la base).
+    id: 'entel_trabajo',
+    label: 'Trabajo Entel',
+    table: 'entel_trabajo_eventos',
+    idColumn: 'evento_id',
+    tenantColumn: null,
+    tenantValue: 'entel',
+    timestampColumn: 'ocurrido_en',
+    dateColumn: 'fecha_peru',
+    userColumn: 'jugador_id',
+    flagColumn: 'falla', // Electrical | Panels (solo en reparaciones)
+    eventColumn: 'tipo', // tecnico_inicio | tecnico_salida | reparacion | reparacion_sin_pago
+    valueColumn: 'premio_soles', // 0 o 650
+    valueIsCost: true,
+    sessionColumn: null, // la tabla tiene sesion_id, pero la vista aún no lo usa: sesión = usuario-día
+    onlyWhere: { column: 'origen', equals: 'publicado' },
   },
 ]
 

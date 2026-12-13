@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import AuthGate from './components/AuthGate'
 import Alerts from './components/Alerts'
+import BrandTabs from './components/BrandTabs'
 import FilterBar from './components/FilterBar'
 import ReportBuilder from './components/ReportBuilder'
 import EventsTable from './components/EventsTable'
@@ -22,6 +23,18 @@ const PANEL_ITEMS = [
   { type: 'cost', cls: 'span-6' },
   { type: 'systems', cls: 'span-5' },
   { type: 'flags', cls: 'span-7' },
+  { type: 'retention', cls: 'span-12' },
+  { type: 'compare', cls: 'span-12' },
+  { type: 'heatmap', cls: 'span-12' },
+  { type: 'table', cls: 'span-12' },
+]
+// Tab de una marca: el reparto por cliente no aporta (solo hay uno), así que el espacio es para sistemas
+const BRAND_ITEMS = [
+  { type: 'timeseries', cls: 'span-8' },
+  { type: 'systems', cls: 'span-4' },
+  { type: 'newreturning', cls: 'span-6' },
+  { type: 'cost', cls: 'span-6' },
+  { type: 'flags', cls: 'span-12' },
   { type: 'retention', cls: 'span-12' },
   { type: 'compare', cls: 'span-12' },
   { type: 'heatmap', cls: 'span-12' },
@@ -107,6 +120,10 @@ function Shell() {
   const view = filters.view
   const go = (v) => update({ view: v }, { push: true })
   const common = { filters, a, options: options.data, update }
+  const brandList = options.data?.tenants ?? []
+  const brand = filters.tenants.length === 1 ? brandList.find((t) => t.value === filters.tenants[0]) : null
+  const panelItems = brand ? BRAND_ITEMS : PANEL_ITEMS
+  const heading = view === 'panel' && brand ? brand.label : NAV.find((n) => n.id === view).label
 
   if (tv) {
     return (
@@ -155,8 +172,8 @@ function Shell() {
         )}
         <header className="top">
           <div>
-            <h1>{NAV.find((n) => n.id === view).label}</h1>
-            <p>Analítica de flags y eventos de los scripts de Perú City</p>
+            <h1>{heading}</h1>
+            <p>{brand && view !== 'reportes' ? `Analítica de ${brand.label} en Perú City` : 'Analítica de flags y eventos de los scripts de Perú City'}</p>
           </div>
           {view !== 'reportes' && (
             <div className="top-actions">
@@ -166,6 +183,7 @@ function Shell() {
           )}
         </header>
         <Alerts tick={alertTick} />
+        {view !== 'reportes' && brandList.length > 0 && <BrandTabs filters={filters} update={update} tenants={brandList} />}
         <FilterBar filters={filters} update={update} replaceAll={replaceAll} options={options} notify={notify} />
 
         <main>
@@ -174,7 +192,7 @@ function Shell() {
               {view === 'panel' && (
                 <div className="grid">
                   <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>
-                  {PANEL_ITEMS.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />)}
+                  {panelItems.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />)}
                 </div>
               )}
               {view === 'eventos' && <EventsTable title="Eventos" filters={filters} pageSize={25} />}

@@ -8,6 +8,10 @@ grant usage on schema public to authenticated;
 
 grant select on public.analytics_events to authenticated;
 grant select on public.entel_ruleta_giros to authenticated;
+grant select on public.entel_racha_eventos to authenticated;
+grant select on public.entel_trabajo_eventos to authenticated;
 
 revoke all on public.analytics_events from anon;
 revoke all on public.entel_ruleta_giros from anon;
+revoke all on public.entel_racha_eventos from anon;
+revoke all on public.entel_trabajo_eventos from anon;

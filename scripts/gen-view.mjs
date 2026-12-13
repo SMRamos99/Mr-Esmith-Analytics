@@ -29,7 +29,7 @@ function branch(s) {
          ${event} as event,
          ${value} as value,
          ${s.valueIsCost && s.valueColumn ? `t.${ident(s.valueColumn)}::numeric` : 'null::numeric'} as cost
-  from public.${ident(s.table)} t`
+  from public.${ident(s.table)} t${s.onlyWhere ? `\n  where t.${ident(s.onlyWhere.column)} = ${lit(s.onlyWhere.equals)}` : ''}`
 }
 
 const sql = `-- GENERADO por scripts/gen-view.mjs desde src/config/systems.js. No editar a mano.

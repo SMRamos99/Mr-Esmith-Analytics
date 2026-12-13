@@ -70,6 +70,17 @@ code { font-family: var(--mono); font-size: 12px; background: rgba(255,255,255,0
 .top p { margin: 2px 0 0; color: var(--muted); }
 .top-actions { display: flex; gap: 8px; }
 
+/* ── Tabs por marca ── */
+.brand-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.brand-tabs button {
+  display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--muted);
+  padding: 10px 16px; margin-bottom: -1px; border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500;
+}
+.brand-tabs button:hover { color: var(--text); }
+.brand-tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.brand-tabs .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.brand-note { margin-left: 12px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
 /* ── Filtros ── */
 .filters {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;

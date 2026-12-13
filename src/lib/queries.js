@@ -3,7 +3,7 @@ import { supabase, isDemo } from './supabase'
 import { demoBackend } from './demo'
 import { addDays, bucketsBetween, previousRange, todayLima, diffDays } from './dates'
 import { registerKeys } from './theme'
-import { systemLabel, tenantLabel } from '../config/systems'
+import { SYSTEMS, TENANT_LABELS, systemLabel, tenantLabel } from '../config/systems'
 import { ALERTS } from '../config/alerts'
 import { twoProportionTest } from './stats'
 
@@ -59,10 +59,15 @@ const normSeries = (r) => ({
 
 export async function fetchFilterOptions() {
   const o = await be.options()
-  registerKeys([...o.systems, ...o.tenants])
+  // La base solo devuelve marcas y sistemas con filas; la configuración completa la lista
+  // para que las tabs por marca existan aunque una tabla aún esté vacía.
+  const uniq = (...lists) => [...new Set(lists.flat())]
+  const tenants = uniq(o.tenants, isDemo ? [] : Object.keys(TENANT_LABELS))
+  const systems = uniq(o.systems, isDemo ? [] : SYSTEMS.map((s) => s.id))
+  registerKeys([...systems, ...tenants])
   return {
-    tenants: o.tenants.map((v) => ({ value: v, label: tenantLabel(v, isDemo) })),
-    systems: o.systems.map((v) => ({ value: v, label: systemLabel(v, isDemo) })),
+    tenants: tenants.map((v) => ({ value: v, label: tenantLabel(v, isDemo) })),
+    systems: systems.map((v) => ({ value: v, label: systemLabel(v, isDemo) })),
   }
 }
 

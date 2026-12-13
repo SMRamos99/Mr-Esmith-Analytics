@@ -20,14 +20,22 @@ Sin `.env` la app arranca en **modo demo** (aviso visible): 4 clientes y 2 siste
 2. Pon `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (solo la anon/publishable key; nunca la service_role). `.env` está en `.gitignore`.
 3. En modo real la app pide inicio de sesión (Supabase Auth, correo y contraseña). Las funciones RPC solo las ejecutan usuarios autenticados.
 
-## Esquema real encontrado (Fase 0)
+## Esquema real encontrado
 
-Solo existe `public.entel_ruleta_giros` (0 filas al momento de revisar): `evento_id uuid PK`, `jugador_hash text`, `premio_soles int` (200/400/800/2000/4500/10000), `fecha_peru date`, `creado_en timestamptz`. Restricción única `(jugador_hash, fecha_peru)` = un giro por jugador al día. RLS activado y **sin políticas**.
+Tres tablas, todas de Entel y todas con RLS activado (`src/config/systems.js` tiene el mapeo exacto):
 
-Supuestos que de ahí salen (están en `src/config/systems.js` y en los SQL):
-- No hay columna de cliente: el tenant es la constante `entel`.
-- No hay columna de evento ni de flag: evento = `giro`; el "flag" mostrado es el premio (`S/ 250`...).
-- No hay sesiones: una sesión = par usuario-día único.
+- `entel_ruleta_giros`: `evento_id uuid PK`, `jugador_hash text`, `premio_soles int` (200/400/800/2000/4500/10000), `fecha_peru date`, `creado_en timestamptz`. Única `(jugador_hash, fecha_peru)` = un giro por jugador al día.
+- `entel_racha_eventos`: reclamos de racha diaria. `tipo` (`reclamo` / `auto_entregado`), `dia_racha` 1–7, `premio_soles`, `jugador_id` (Roblox), `jugador_nombre`, `origen` (`studio` / `publicado`).
+- `entel_trabajo_eventos`: sesiones de técnico. `tipo` (`tecnico_inicio` / `tecnico_salida` / `reparacion` / `reparacion_sin_pago`), `antena`, `falla` (`Electrical` / `Panels`), `premio_soles` (0 o 650), `duracion_segundos`, `sesion_id`, `servidor_id`, `origen`, `ocurrido_en` / `recibido_en`.
+
+Supuestos que de ahí salen:
+- No hay columna de cliente: el tenant es la constante `entel` en las tres.
+- Ruleta: evento = `giro`, flag = el premio (`S/ 200`...). Racha: evento = `tipo`, flag = `Día N`. Trabajo: evento = `tipo`, flag = `falla`.
+- Racha y Trabajo **excluyen `origen = 'studio'`** (pruebas) de la vista (`onlyWhere` en `systems.js`).
+- `jugador_nombre` no entra a la vista: son usuarios de Roblox y no se exponen.
+- Todavía no se usa `sesion_id`: una sesión = par usuario-día único.
+- `usuarios únicos` no se deduplican entre sistemas: la ruleta usa un hash y las otras el id de Roblox.
+- En Racha y Trabajo, "Costo de premios" promedia sobre todos los eventos, incluidos los de premio 0 (`auto_entregado`, `tecnico_inicio`...), así que el promedio por giro sale diluido; el costo total sí es correcto.
 
 ## Aplicar los scripts SQL
 
@@ -54,6 +62,7 @@ Los filtros, KPIs, gráficos, tabla y reportes toman los sistemas de ahí; no ha
 
 ## Funciones
 
+- **Tabs por marca** (Panel y Eventos): "Resumen" con todas las marcas y una tab por cada cliente registrado. Usan el filtro `tenants` de la URL (`?tenants=entel`), así que no cambian las RPC ni las políticas. La tab de una marca cambia el reparto por cliente por el de sistemas. Una marca nueva aparece sola al agregarla a `TENANT_LABELS` o al tener filas.
 - Filtros globales (fechas con presets, clientes, sistemas, granularidad) reflejados en la URL: comparte el enlace.
 - KPIs con contador animado y variación vs. el periodo anterior de igual duración.
 - Gráficos: eventos en el tiempo, por sistema, por cliente, ranking de flags, heatmap día × hora (hora de Perú).

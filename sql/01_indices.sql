@@ -15,5 +15,14 @@ create index if not exists idx_entel_ruleta_fecha_premio
 -- (El índice existente idx_entel_ruleta_fecha queda cubierto por el compuesto anterior;
 --  puedes borrarlo cuando quieras: drop index public.idx_entel_ruleta_fecha;)
 
+-- ── Tablas nuevas (verificadas): entel_racha_eventos y entel_trabajo_eventos.
+-- Ya traen índices por (fecha_peru, tipo...). Faltan los de instante exacto, que usan el heatmap
+-- por hora, la tabla de eventos y la alerta de "sin eventos".
+create index if not exists idx_entel_racha_creado_en
+  on public.entel_racha_eventos (creado_en);
+
+create index if not exists idx_entel_trabajo_ocurrido_en
+  on public.entel_trabajo_eventos (ocurrido_en);
+
 -- ── Cuando una tabla tenga columna de cliente, el índice pedido es (tenant, timestamp):
 -- create index if not exists idx_<tabla>_tenant_ts on public.<tabla> (tenant_id, creado_en desc);

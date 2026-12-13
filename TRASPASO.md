@@ -28,9 +28,14 @@ Hoy solo uso interno; la vista limitada por cliente está **preparada pero no co
 - No se quiso: tema claro. Pospuesto: vista de cliente.
 
 ## Esquema real y supuestos (verificados contra la BD)
-Una sola tabla: `public.entel_ruleta_giros` (`evento_id uuid PK`, `jugador_hash text`, `premio_soles int`,
+**Actualizado 2026-12-12: hay tres tablas, todas de Entel** (detalle de columnas en `README.md`):
+`entel_ruleta_giros`, `entel_racha_eventos` y `entel_trabajo_eventos`, las tres con RLS. Las dos nuevas se
+registraron en `SYSTEMS` (`entel_racha`, `entel_trabajo`), excluyen `origen = 'studio'` y no exponen
+`jugador_nombre`. **Faltan aplicar a mano `01`, `02`, `04` y `05`** para que el dashboard las vea; hasta
+entonces las tabs de marca funcionan pero Racha y Trabajo no aportan datos.
+Ruleta: `entel_ruleta_giros` (`evento_id uuid PK`, `jugador_hash text`, `premio_soles int`,
 `fecha_peru date`, `creado_en timestamptz default now()`), única `(jugador_hash, fecha_peru)` = un giro por
-jugador al día. RLS activado.
+jugador al día.
 
 - **No hay** columna de cliente, flag, evento ni sesión. Se resolvió así (todo en `src/config/systems.js`):
   tenant = constante `entel`; evento = `giro`; "flag" = el premio (`S/ 200`...); sesión = par usuario-día.
@@ -39,7 +44,10 @@ jugador al día. RLS activado.
   premios fijos (solo el modo demo, ya actualizado).
 - Zona horaria: todo en `America/Lima` (UTC-5). Los filtros usan `fecha_peru` tal como la guarda el juego;
   si el juego la calculara en UTC los eventos nocturnos caerían en el día equivocado (no verificado con datos).
-- Última revisión: **0 filas** en la tabla (hubo 3 de prueba que alguien borró).
+- Última revisión (2026-12-12): **0 filas en las tres tablas**. La ruleta llegó a tener 5 giros reales
+  (2026-12-03 a 12-07) y alguien las borró; antes habían sido 3 de prueba, también borradas.
+- `service_role` **no** tiene INSERT sobre `entel_trabajo_eventos` (sí sobre las otras dos): si el juego
+  escribe con esa llave, fallará. Confirmar con el desarrollador.
 
 ## Estado de Supabase (lo que la persona aplicó a mano)
 Orden: `sql/01_indices.sql`, `02_vista_eventos.sql` (generada con `npm run gen:sql`; incluye columna `cost`),
@@ -67,6 +75,9 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
   duplicadas, índice `idx_entel_ruleta_fecha` sin uso (cubierto por `idx_entel_ruleta_fecha_premio`).
 
 ## Qué hace la app (resumen)
+- **Tabs por marca** (decidido 2026-12-12): "Resumen" + una tab por cliente, sobre el filtro `tenants`.
+  Hoy solo existe Entel. Pendiente de decidir: sub-tabs por sistema con gráficos propios (días de racha,
+  fallas y antenas, duración), cuando haya datos para validarlos.
 - Filtros globales en la URL (fechas con presets, clientes, sistemas, granularidad), botón Limpiar filtros,
   vistas guardadas de filtros.
 - KPIs animados con variación vs periodo anterior y sparklines.

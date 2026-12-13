@@ -14,6 +14,32 @@ with (security_invoker = true) as
          'giro'::text as event,
          t."premio_soles"::numeric as value,
          t."premio_soles"::numeric as cost
-  from public."entel_ruleta_giros" t;
+  from public."entel_ruleta_giros" t
+  union all
+  select 'entel_racha'::text as system,
+         'entel'::text as tenant,
+         t."evento_id"::text as id,
+         t."creado_en" as ts,
+         t."fecha_peru" as day,
+         t."jugador_id"::text as user_id,
+         ('Día ' || t."dia_racha")::text as flag,
+         t."tipo"::text as event,
+         t."premio_soles"::numeric as value,
+         t."premio_soles"::numeric as cost
+  from public."entel_racha_eventos" t
+  where t."origen" = 'publicado'
+  union all
+  select 'entel_trabajo'::text as system,
+         'entel'::text as tenant,
+         t."evento_id"::text as id,
+         t."ocurrido_en" as ts,
+         t."fecha_peru" as day,
+         t."jugador_id"::text as user_id,
+         t."falla"::text as flag,
+         t."tipo"::text as event,
+         t."premio_soles"::numeric as value,
+         t."premio_soles"::numeric as cost
+  from public."entel_trabajo_eventos" t
+  where t."origen" = 'publicado';
 
 comment on view public.analytics_events is 'Eventos de todos los sistemas con forma común (system, tenant, id, ts, day, user_id, flag, event, value, cost).';

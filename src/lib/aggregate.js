@@ -88,7 +88,7 @@ export function cost(rows, g) {
     let e = map.get(k)
     if (!e) map.set(k, (e = { bucket: bucketOf(r.day, g), tenant: r.tenant, cost: 0, events: 0 }))
     e.cost += r.cost
-    e.events++
+    if (r.cost > 0) e.events++ // igual que SQL: solo eventos con premio
   }
   return [...map.values()].sort((a, b) => a.bucket.localeCompare(b.bucket))
 }

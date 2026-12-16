@@ -13,7 +13,7 @@ const HINTS = {
 
 const SPARK = { events: '#ff7a59', users: '#5eead4', sessions: '#818cf8', flags: '#f59e0b' }
 
-function Delta({ cur, prev }) {
+export function Delta({ cur, prev }) {
   const d = delta(cur, prev)
   if (d.kind === 'none') return <span className="delta flat">sin cambio</span>
   if (d.kind === 'new') return <span className="delta up">▲ nuevo</span>
@@ -25,7 +25,7 @@ function Delta({ cur, prev }) {
   )
 }
 
-function Sparkline({ values, color }) {
+export function Sparkline({ values, color }) {
   if (!values || values.length < 2) return <div className="spark" aria-hidden="true" />
   const w = 120
   const h = 34

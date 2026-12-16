@@ -44,10 +44,13 @@ jugador al día.
   premios fijos (solo el modo demo, ya actualizado).
 - Zona horaria: todo en `America/Lima` (UTC-5). Los filtros usan `fecha_peru` tal como la guarda el juego;
   si el juego la calculara en UTC los eventos nocturnos caerían en el día equivocado (no verificado con datos).
-- Última revisión (2026-12-12): **0 filas en las tres tablas**. La ruleta llegó a tener 5 giros reales
-  (2026-12-03 a 12-07) y alguien las borró; antes habían sido 3 de prueba, también borradas.
-- `service_role` **no** tiene INSERT sobre `entel_trabajo_eventos` (sí sobre las otras dos): si el juego
-  escribe con esa llave, fallará. Confirmar con el desarrollador.
+- Última revisión (2026-12-12, noche): **ya llegan datos reales** (todo `origen = publicado`): ruleta ~29 giros
+  (cada giro de un jugador distinto), racha ~247 reclamos (todos día 1, 0 autos; pico de ~106 en un minuto
+  al lanzar), trabajo ~26 eventos de 12 técnicos (reparaciones `Electrical`/`Panels` de 650, antenas
+  `Model5GAntena_N`, salidas por `desconexion` y `cambio_rol`, algunos turnos sin salida). Antes de eso las tres
+  tablas estaban vacías (la ruleta tuvo 5 giros reales que alguien borró).
+- `service_role` **no** tiene INSERT sobre `entel_trabajo_eventos` (sí sobre las otras dos), pero esa tabla ya
+  recibe filas, así que el juego escribe con otra llave/rol. Confirmar con el desarrollador cuál.
 
 ## Estado de Supabase (lo que la persona aplicó a mano)
 Orden: `sql/01_indices.sql`, `02_vista_eventos.sql` (generada con `npm run gen:sql`; incluye columna `cost`),
@@ -76,8 +79,16 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
 
 ## Qué hace la app (resumen)
 - **Tabs por marca** (decidido 2026-12-12): "Resumen" + una tab por cliente, sobre el filtro `tenants`.
-  Hoy solo existe Entel. Pendiente de decidir: sub-tabs por sistema con gráficos propios (días de racha,
-  fallas y antenas, duración), cuando haya datos para validarlos.
+  Hoy solo existe Entel.
+- **Panel por sistema** (2026-12-12): con un solo sistema en el filtro `systems` el Panel muestra KPIs y
+  gráficos propios de ese sistema (`src/components/SystemPanels.jsx`, datos de `analytics_panel_<perfil>` en
+  `sql/06_paneles_sistema.sql`, que lee las tablas base y respeta RLS). Cada sistema declara su `profile` en
+  `systems.js`. **Hay que aplicar `sql/06` (y re-ejecutar `sql/03`, cambió `analytics_cost`) en Supabase**; sin
+  eso el panel de un sistema muestra el aviso "Falta aplicar sql/06...". En modo demo hay tres sistemas
+  simulados con estos perfiles. El PDF/CSV del Panel sigue exportando los widgets genéricos.
+- Decisiones del panel por sistema: `analytics_cost` y el costo de cada panel cuentan solo eventos con premio
+  > 0 (el promedio no se diluye con inicios de turno o autos); un "turno" es un `sesion_id`; "turnos sin
+  salida" puede incluir turnos en curso; `servidor_id` y `jugador_nombre` no se muestran.
 - Filtros globales en la URL (fechas con presets, clientes, sistemas, granularidad), botón Limpiar filtros,
   vistas guardadas de filtros.
 - KPIs animados con variación vs periodo anterior y sparklines.

@@ -19,6 +19,9 @@
  *   valueIsCost      -> true si `valueColumn` es dinero que gasta el cliente (premios en soles)
  *   sessionColumn    -> columna de sesión (opcional). Si es null, una "sesión" = usuario-día único
  *   onlyWhere        -> { column, equals } para dejar fuera filas de la vista (p. ej. origen de pruebas)
+ *   profile          -> panel propio del sistema ('ruleta' | 'racha' | 'trabajo'). Al filtrar UN solo
+ *                       sistema el panel muestra sus KPIs y desgloses (función SQL analytics_panel_<profile>,
+ *                       ver sql/06_paneles_sistema.sql). Sin profile se usa el panel genérico.
  */
 export const SYSTEMS = [
   {
@@ -38,6 +41,7 @@ export const SYSTEMS = [
     valueColumn: 'premio_soles',
     valueIsCost: true, // el valor es un premio en soles que paga el cliente -> alimenta "Costo de premios"
     sessionColumn: null,
+    profile: 'ruleta',
   },
   {
     // Racha diaria: un reclamo por jugador y día, y un carro entregado por jugador.
@@ -58,6 +62,7 @@ export const SYSTEMS = [
     valueIsCost: true,
     sessionColumn: null,
     onlyWhere: { column: 'origen', equals: 'publicado' }, // excluye las pruebas hechas en Roblox Studio
+    profile: 'racha',
   },
   {
     // Trabajo de técnico: inicio/salida de sesión y reparaciones de antenas.
@@ -77,6 +82,7 @@ export const SYSTEMS = [
     valueIsCost: true,
     sessionColumn: null, // la tabla tiene sesion_id, pero la vista aún no lo usa: sesión = usuario-día
     onlyWhere: { column: 'origen', equals: 'publicado' },
+    profile: 'trabajo', // el panel propio sí usa sesion_id (turno), antena, falla, duración y motivo
   },
 ]
 
@@ -87,8 +93,10 @@ export const TENANT_LABELS = {
 
 /** Solo para el modo demo: sistemas y clientes simulados con la forma del esquema real. */
 export const DEMO_SYSTEMS = [
-  { id: 'ruleta_giros', label: 'Ruleta de premios (demo)' },
+  { id: 'ruleta_giros', label: 'Ruleta de premios (demo)', profile: 'ruleta' },
   { id: 'trivia_respuestas', label: 'Trivia (demo)' },
+  { id: 'racha_diaria', label: 'Racha diaria (demo)', profile: 'racha' },
+  { id: 'trabajo_tecnico', label: 'Trabajo técnico (demo)', profile: 'trabajo' },
 ]
 export const DEMO_TENANT_LABELS = {
   entel: 'Entel (demo)',
@@ -103,3 +111,14 @@ export const systemLabel = (id, demo = false) => {
 }
 export const tenantLabel = (id, demo = false) =>
   (demo ? DEMO_TENANT_LABELS : TENANT_LABELS)[id] ?? id
+
+/** Perfil de panel de un sistema ('ruleta' | 'racha' | 'trabajo') o null si usa el panel genérico. */
+export const profileOf = (id, demo = false) =>
+  (demo ? DEMO_SYSTEMS : SYSTEMS).find((s) => s.id === id)?.profile ?? null
+
+/** ¿El sistema pertenece a esta marca? Los sistemas con columna de cliente sirven a cualquiera. */
+export const systemBelongsTo = (systemId, tenantId, demo = false) => {
+  if (demo) return true
+  const s = SYSTEMS.find((x) => x.id === systemId)
+  return !s || !!s.tenantColumn || s.tenantValue === tenantId
+}

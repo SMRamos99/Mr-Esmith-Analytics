@@ -49,6 +49,7 @@ La app **no** modifica la base. Revisa y ejecuta en el SQL Editor de Supabase, e
 | `sql/04_rls.sql` | Políticas RLS: rol `internal` ve todo; rol `client` solo su tenant |
 | `sql/03` (v2) | Incluye costo, retención, nuevos vs recurrentes y comparación A/B. Es re-ejecutable. |
 | `sql/05_permisos.sql` | `GRANT SELECT` a `authenticated` sobre la vista y las tablas (sin esto: "permission denied") |
+| `sql/06_paneles_sistema.sql` | Una función por sistema (`analytics_panel_ruleta`, `_racha`, `_trabajo`) con sus KPIs y desgloses propios. Re-ejecutable |
 
 Después asigna el rol a tu usuario (instrucciones dentro de `04_rls.sql`) y vuelve a iniciar sesión. Si el juego inserta con la anon key, esas inserciones no funcionarán con RLS sin política de INSERT; deben usar service_role o una Edge Function.
 
@@ -58,11 +59,21 @@ Después asigna el rol a tu usuario (instrucciones dentro de `04_rls.sql`) y vue
 2. `npm run gen:sql` regenera `sql/02_vista_eventos.sql` con una rama por sistema.
 3. Aplica ese SQL, y agrega la política RLS de la tabla nueva en `04_rls.sql`.
 
-Los filtros, KPIs, gráficos, tabla y reportes toman los sistemas de ahí; no hay que tocar la UI.
+Los filtros, KPIs, gráficos, tabla y reportes genéricos toman los sistemas de ahí; no hay que tocar la UI.
+
+**Panel propio por sistema (opcional).** Si el sistema envía datos que merecen KPIs y gráficos distintos (como
+antenas y fallas), agrega `profile: '<nombre>'` a su entrada, una función `analytics_panel_<nombre>` en
+`sql/06_paneles_sistema.sql` y su definición (KPIs y widgets) en `SYSTEM_PROFILES` de
+`src/components/SystemPanels.jsx`. Sin `profile` se usa el panel genérico.
 
 ## Funciones
 
 - **Tabs por marca** (Panel y Eventos): "Resumen" con todas las marcas y una tab por cada cliente registrado. Usan el filtro `tenants` de la URL (`?tenants=entel`), así que no cambian las RPC ni las políticas. La tab de una marca cambia el reparto por cliente por el de sistemas. Una marca nueva aparece sola al agregarla a `TENANT_LABELS` o al tener filas.
+- **Panel por sistema**: dentro de una marca hay una fila "Sistema" (Todos + un botón por sistema; usa el filtro `systems`). Con UN solo sistema el Panel muestra sus datos propios en vez de los genéricos:
+  - **Ruleta**: giros, jugadores, costo, premio promedio y mayor, premios grandes; distribución de giros y costo por premio; giros por jugador.
+  - **Racha**: reclamos, jugadores, completaron la racha (día 7), autos entregados, costo; embudo por día de racha (1 a 7) con premio por día.
+  - **Trabajo**: técnicos, turnos (`sesion_id`), reparaciones pagadas y sin pago, reparaciones por turno, tiempo de reparación y de turno; reparaciones por falla y por antena, histogramas de duración, motivo de salida y reparaciones por turno.
+  - Se mantienen los gráficos que aplican a todos (nuevos vs recurrentes, heatmap, retención, tabla de eventos). Los sistemas sin `profile` (o varios a la vez) usan el panel genérico.
 - Filtros globales (fechas con presets, clientes, sistemas, granularidad) reflejados en la URL: comparte el enlace.
 - KPIs con contador animado y variación vs. el periodo anterior de igual duración.
 - Gráficos: eventos en el tiempo, por sistema, por cliente, ranking de flags, heatmap día × hora (hora de Perú).

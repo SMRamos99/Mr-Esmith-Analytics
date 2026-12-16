@@ -311,3 +311,29 @@ tr.total td { border-top: 1px solid var(--line); color: var(--muted); }
 .notes time { color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .note-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .notes .icon { width: 24px; height: 24px; }
+
+/* ── Paneles por sistema ── */
+.sys-tabs { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; flex-wrap: wrap; }
+.sys-tabs-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; }
+.sys-tabs button {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; font-size: 13px; color: var(--muted);
+}
+.sys-tabs button:hover { color: var(--text); }
+.sys-tabs button.on { color: var(--text); border-color: var(--accent); background: var(--surface-2); font-weight: 600; }
+.sys-desc { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+.kpis.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.insight { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
+.insight b { color: var(--text); font-family: var(--mono); font-weight: 600; }
+.tier-head, .tiers li { display: grid; grid-template-columns: 74px minmax(0, 1fr) 118px; gap: 10px; align-items: center; }
+.tier-head { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.tier-head span:last-child, .tier-cost { text-align: right; }
+.tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tiers li b { font-family: var(--mono); font-weight: 500; font-size: 13px; }
+.tier-bar { position: relative; height: 24px; background: #1a2338; border-radius: 8px; overflow: hidden; }
+.tier-bar .rank-fill { position: absolute; inset: 0 auto 0 0; opacity: 0.5; border-radius: 0; }
+.tier-bar span { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 9px; font-family: var(--mono); font-size: 12px; white-space: nowrap; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.tier-bar em, .tier-cost em { color: var(--muted); font-style: normal; font-size: 11.5px; margin-left: 4px; }
+.tier-bar em { color: #c3cbdb; }
+.tier-cost { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+@media (max-width: 1100px) { .kpis.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .kpis.n3 { grid-template-columns: 1fr; } }

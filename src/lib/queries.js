@@ -48,6 +48,27 @@ const liveBackend = {
     })
     return { rows, total: num(rows[0]?.total_count) }
   },
+  async systemPanel(f, profile, g) {
+    if (!PROFILES.includes(profile)) throw new Error(`Perfil de panel desconocido: ${profile}`)
+    try {
+      return await rpc(`analytics_panel_${profile}`, {
+        p_from: f.from, p_to: f.to, p_tenants: orNull(f.tenants), p_granularity: g,
+      })
+    } catch (e) {
+      if (/could not find the function|does not exist/i.test(e.message)) {
+        throw new Error('Falta aplicar sql/06_paneles_sistema.sql en Supabase para ver el panel de este sistema.')
+      }
+      throw e
+    }
+  },
+}
+
+const PROFILES = ['ruleta', 'racha', 'trabajo']
+// Columnas numéricas de la serie temporal de cada panel (las que no lleguen se rellenan con 0)
+const PANEL_SERIES = {
+  ruleta: ['spins', 'players', 'cost'],
+  racha: ['claims', 'cars', 'players', 'cost'],
+  trabajo: ['shifts', 'repairs', 'players', 'cost'],
 }
 
 const be = isDemo ? demoBackend : liveBackend
@@ -138,6 +159,26 @@ export async function fetchOverview(f) {
     },
     newReturning: buckets.map((b) => ({
       bucket: b, newUsers: num(nrMap.get(b)?.new_users), returningUsers: num(nrMap.get(b)?.returning_users),
+    })),
+  }
+}
+
+/** Panel propio de un sistema (periodo actual y anterior, para ver la variación de cada KPI). */
+export async function fetchSystemPanel(f, profile) {
+  const prevF = { ...f, ...previousRange(f) }
+  const [cur, prv] = await Promise.all([be.systemPanel(f, profile, f.g), be.systemPanel(prevF, profile, f.g)])
+  return { profile, current: normPanel(profile, cur, f), previous: normPanel(profile, prv, prevF), range: { from: f.from, to: f.to, g: f.g } }
+}
+
+function normPanel(profile, raw, f) {
+  const o = raw ?? {}
+  const byBucket = new Map((o.series ?? []).map((r) => [day(r.bucket), r]))
+  const keys = PANEL_SERIES[profile]
+  return {
+    ...o,
+    kpis: Object.fromEntries(Object.entries(o.kpis ?? {}).map(([k, v]) => [k, num(v)])),
+    series: bucketsBetween(f.from, f.to, f.g).map((b) => ({
+      bucket: b, ...Object.fromEntries(keys.map((k) => [k, num(byBucket.get(b)?.[k])])),
     })),
   }
 }

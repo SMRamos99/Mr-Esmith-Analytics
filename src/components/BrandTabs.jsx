@@ -8,7 +8,8 @@ import { colorFor } from '../lib/theme'
 export default function BrandTabs({ filters, update, tenants }) {
   const sel = filters.tenants
   const active = sel.length === 0 ? 'all' : sel.length === 1 ? sel[0] : 'multi'
-  const go = (id) => update({ tenants: id === 'all' ? [] : [id] }, { push: true })
+  // Cambiar de marca limpia el sistema elegido: cada marca tiene sus propios sistemas
+  const go = (id) => update({ tenants: id === 'all' ? [] : [id], systems: [] }, { push: true })
 
   return (
     <div className="brand-tabs" role="tablist" aria-label="Marcas">

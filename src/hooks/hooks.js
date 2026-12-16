@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parseFilters, serializeFilters } from '../lib/filters'
 import { resolveRange } from '../lib/dates'
-import { fetchFilterOptions, fetchOverview } from '../lib/queries'
+import { fetchFilterOptions, fetchOverview, fetchSystemPanel } from '../lib/queries'
 import { listNotes, NOTES_EVENT } from '../lib/annotations'
 
 /** Filtros globales sincronizados con la URL (compartibles). */
@@ -60,6 +60,12 @@ export function useAsync(fn, key) {
 export function useOverview(filters) {
   const key = JSON.stringify([filters.from, filters.to, filters.tenants, filters.systems, filters.g])
   return useAsync(() => fetchOverview(filters), key)
+}
+
+/** Panel propio del sistema filtrado (`profile` null = panel genérico, no consulta nada). */
+export function useSystemPanel(filters, profile) {
+  const key = JSON.stringify([profile, filters.from, filters.to, filters.tenants, filters.systems, filters.g])
+  return useAsync(() => (profile ? fetchSystemPanel(filters, profile) : Promise.resolve(null)), key)
 }
 
 export function useFilterOptions() {

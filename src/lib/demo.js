@@ -1,7 +1,8 @@
 // Datos simulados (modo demo). Misma forma que la vista `analytics_events` del esquema real.
 import { addDays, todayLima } from './dates'
-import { DEMO_SYSTEMS, DEMO_TENANT_LABELS } from '../config/systems'
+import { DEMO_SYSTEMS, DEMO_TENANT_LABELS, profileOf } from '../config/systems'
 import * as agg from './aggregate'
+import { demoPanel } from './demoPanels'
 
 function rng(seed) {
   let a = seed
@@ -28,7 +29,10 @@ const PRIZES = [
   [4500, 0.05],
   [10000, 0.02],
 ]
-const HOUR_W = [2, 1, 1, 1, 1, 2, 3, 4, 5, 6, 6, 7, 8, 8, 8, 9, 10, 12, 15, 18, 20, 18, 11, 5]
+const RACHA_PRIZES = [500, 500, 700, 700, 1000, 1000, 1500]
+// Sistemas cuyo valor es dinero (premios en soles): ruleta, racha y trabajo
+const COST_SYSTEMS = new Set([DEMO_SYSTEMS[0].id, DEMO_SYSTEMS[2].id, DEMO_SYSTEMS[3].id])
+const HOUR_W =[2, 1, 1, 1, 1, 2, 3, 4, 5, 6, 6, 7, 8, 8, 8, 9, 10, 12, 15, 18, 20, 18, 11, 5]
 const DAYS = 60
 
 function pickWeighted(r, pairs) {
@@ -46,6 +50,7 @@ function generate() {
   const rows = []
   let seq = 0
   for (const t of TENANTS) {
+    const streaks = new Map() // jugador -> { day, dia } último reclamo de racha
     const pool = Array.from({ length: t.pool }, () => hex(r, 16))
     for (let i = DAYS - 1; i >= 0; i--) {
       const day = addDays(today, -i)
@@ -58,14 +63,15 @@ function generate() {
       const players = new Set()
       while (players.size < Math.min(active, pool.length)) players.add(pool[Math.floor(r() * pool.length)])
       const [y, m, d] = day.split('-').map(Number)
-      const mk = (system, user, flag, event, value) => {
+      // `x`: datos propios del sistema (día de racha, antena, duración...) que usa el panel por sistema
+      const mk = (system, user, flag, event, value, x = {}) => {
         const hour = pickWeighted(r, hourPairs)
         const ts = new Date(Date.UTC(y, m - 1, d, hour + 5, Math.floor(r() * 60), Math.floor(r() * 60)))
         if (ts > new Date()) return // no generar eventos en el futuro
         rows.push({
           id: `demo-${++seq}`, system, tenant: t.id, ts: ts.toISOString(), day,
-          user_id: user, flag, event, value, cost: system === DEMO_SYSTEMS[0].id ? value : null,
-          _hour: hour, _dow: dow,
+          user_id: user, flag, event, value, cost: COST_SYSTEMS.has(system) ? value : null,
+          _hour: hour, _dow: dow, _x: x,
         })
       }
       for (const u of players) {
@@ -76,6 +82,33 @@ function generate() {
           for (let k = 0; k < n; k++) {
             const ok = r() < 0.62
             mk(DEMO_SYSTEMS[1].id, u, ok ? 'correcta' : 'incorrecta', 'respuesta', ok ? 1 : 0)
+          }
+        }
+        // Racha diaria: la racha sigue si reclamó ayer; al día 7 se entrega el auto y vuelve al día 1
+        if (r() < 0.5) {
+          const st = streaks.get(u)
+          const dia = st && st.day === addDays(day, -1) ? (st.dia % 7) + 1 : 1
+          streaks.set(u, { day, dia })
+          mk(DEMO_SYSTEMS[2].id, u, `Día ${dia}`, 'reclamo', RACHA_PRIZES[dia - 1], { dia })
+          if (dia === 7) mk(DEMO_SYSTEMS[2].id, u, 'Día 7', 'auto_entregado', 0, { dia })
+        }
+        // Trabajo de técnico: un turno con inicio, 0 a 3 reparaciones y (casi siempre) salida
+        if (r() < 0.1) {
+          const ses = `ses-${++seq}`
+          const nReps = pickWeighted(r, [[0, 0.5], [1, 0.25], [2, 0.15], [3, 0.1]])
+          const trabajo = DEMO_SYSTEMS[3].id
+          mk(trabajo, u, null, 'tecnico_inicio', 0, { ses })
+          for (let k = 0; k < nReps; k++) {
+            const falla = r() < 0.55 ? 'Panels' : 'Electrical'
+            const paid = r() < 0.9
+            mk(trabajo, u, falla, paid ? 'reparacion' : 'reparacion_sin_pago', paid ? 650 : 0, {
+              ses, falla, antena: `Model5GAntena_${1 + Math.floor(r() * 6)}`, dur: 20 + Math.floor(r() * 260),
+            })
+          }
+          if (r() < 0.85) {
+            mk(trabajo, u, null, 'tecnico_salida', 0, {
+              ses, motivo: r() < 0.7 ? 'desconexion' : 'cambio_rol', dur: 15 + Math.floor(r() * 500),
+            })
           }
         }
       }
@@ -107,4 +140,8 @@ export const demoBackend = {
   async newReturning(f, g) { await wait(); return agg.newReturning(agg.scopeRows(all(), f), f, g) },
   async retention(f, g) { await wait(300); return agg.retention(agg.scopeRows(all(), f), f, g) },
   async compare(f, dim, segments) { await wait(); return agg.compare(agg.scopeRows(all(), f), f, dim, segments) },
+  async systemPanel(f, profile, g) {
+    await wait()
+    return demoPanel(profile, sub(f).filter((r) => profileOf(r.system, true) === profile), g)
+  },
 }

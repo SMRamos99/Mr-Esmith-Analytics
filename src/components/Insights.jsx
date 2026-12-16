@@ -35,7 +35,7 @@ export function CostWidget({ title, filters, a, className }) {
             <>
               <div className="stats">
                 <div><span>Costo total</span><b>{soles(c.total)}</b></div>
-                <div><span>Premio promedio por giro</span><b>{soles(c.avgPerSpin)}</b></div>
+                <div><span>Premio promedio</span><b>{soles(c.avgPerSpin)}</b></div>
                 <div><span>Promedio diario</span><b>{soles(c.dailyAvg)}</b></div>
                 <div title={`Ritmo diario del periodo × ${c.daysInMonth} días del mes`}><span>Proyección mensual</span><b>{soles(c.projection)}</b></div>
               </div>
@@ -55,7 +55,7 @@ export function CostWidget({ title, filters, a, className }) {
                   <li key={t.key}>
                     <i style={{ background: colorFor(t.key) }} />
                     <span>{t.label}</span>
-                    <em>{formatNumber(t.events)} giros</em>
+                    <em>{formatNumber(t.events)} premios</em>
                     <b>{soles(t.cost)}</b>
                   </li>
                 ))}

@@ -3,11 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import AuthGate from './components/AuthGate'
 import Alerts from './components/Alerts'
 import BrandTabs from './components/BrandTabs'
+import SystemTabs from './components/SystemTabs'
 import FilterBar from './components/FilterBar'
 import ReportBuilder from './components/ReportBuilder'
 import EventsTable from './components/EventsTable'
+import { SYSTEM_PROFILES, SystemKpis, SystemWidget } from './components/SystemPanels'
 import { WidgetView } from './components/widgets'
-import { useFilterOptions, useFilters, useOverview } from './hooks/hooks'
+import { profileOf, systemBelongsTo } from './config/systems'
+import { useFilterOptions, useFilters, useOverview, useSystemPanel } from './hooks/hooks'
 import { isDemo, supabase } from './lib/supabase'
 import { DEFAULT_TITLES, exportEventsCsv, exportReportCsv, exportReportPdf } from './lib/export'
 
@@ -54,6 +57,8 @@ function Shell() {
   const { filters, update, replaceAll } = useFilters()
   const options = useFilterOptions()
   const a = useOverview(filters)
+  const profile = filters.systems.length === 1 ? profileOf(filters.systems[0], isDemo) : null
+  const sys = useSystemPanel(filters, profile)
   const [toast, setToast] = useState(null)
   const [busy, setBusy] = useState('')
   const [alertTick, setAlertTick] = useState(0)
@@ -123,7 +128,14 @@ function Shell() {
   const brandList = options.data?.tenants ?? []
   const brand = filters.tenants.length === 1 ? brandList.find((t) => t.value === filters.tenants[0]) : null
   const panelItems = brand ? BRAND_ITEMS : PANEL_ITEMS
-  const heading = view === 'panel' && brand ? brand.label : NAV.find((n) => n.id === view).label
+  // Un solo sistema con perfil -> panel propio de ese sistema (KPIs y gráficos distintos por sistema)
+  const system = filters.systems.length === 1 ? (options.data?.systems ?? []).find((s) => s.value === filters.systems[0]) : null
+  const profileDef = profile ? SYSTEM_PROFILES[profile] : null
+  const brandSystems = brand ? (options.data?.systems ?? []).filter((s) => systemBelongsTo(s.value, brand.value, isDemo)) : []
+  const heading = view === 'panel' && system ? system.label : view === 'panel' && brand ? brand.label : NAV.find((n) => n.id === view).label
+  const subtitle = view === 'reportes' ? null
+    : profileDef ? profileDef.description
+      : brand ? `Analítica de ${brand.label} en Perú City` : null
 
   if (tv) {
     return (
@@ -173,7 +185,7 @@ function Shell() {
         <header className="top">
           <div>
             <h1>{heading}</h1>
-            <p>{brand && view !== 'reportes' ? `Analítica de ${brand.label} en Perú City` : 'Analítica de flags y eventos de los scripts de Perú City'}</p>
+            <p>{subtitle ?? 'Analítica de flags y eventos de los scripts de Perú City'}</p>
           </div>
           {view !== 'reportes' && (
             <div className="top-actions">
@@ -184,15 +196,24 @@ function Shell() {
         </header>
         <Alerts tick={alertTick} />
         {view !== 'reportes' && brandList.length > 0 && <BrandTabs filters={filters} update={update} tenants={brandList} />}
+        {view === 'panel' && brandSystems.length > 1 && <SystemTabs filters={filters} update={update} systems={brandSystems} />}
         <FilterBar filters={filters} update={update} replaceAll={replaceAll} options={options} notify={notify} />
 
         <main>
           <AnimatePresence mode="wait">
             <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              {view === 'panel' && (
+              {view === 'panel' && !profileDef && (
                 <div className="grid">
                   <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>
                   {panelItems.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />)}
+                </div>
+              )}
+              {view === 'panel' && profileDef && (
+                <div className="grid">
+                  <div className="span-12"><SystemKpis profile={profile} p={sys} /></div>
+                  {profileDef.items.map((i) => i.generic
+                    ? <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />
+                    : <SystemWidget key={i.type} type={i.type} className={i.cls} profile={profile} p={sys} filters={filters} />)}
                 </div>
               )}
               {view === 'eventos' && <EventsTable title="Eventos" filters={filters} pageSize={25} />}

@@ -83,7 +83,9 @@ language sql stable security invoker set search_path = public as $$
   group by 1, 2;
 $$;
 
--- Costo (solo sistemas con valueIsCost): por periodo y cliente
+-- Costo (solo sistemas con valueIsCost): por periodo y cliente.
+-- `events` cuenta solo los eventos con premio (> 0): así el promedio no se diluye con eventos
+-- sin premio (inicio/salida de turno, autos entregados, reparaciones sin pago).
 create or replace function public.analytics_cost(
   p_from date, p_to date, p_tenants text[] default null, p_systems text[] default null,
   p_granularity text default 'day')
@@ -91,7 +93,7 @@ returns table (bucket date, tenant text, cost numeric, events bigint)
 language sql stable security invoker set search_path = public as $$
   select date_trunc(case when p_granularity in ('week', 'month') then p_granularity else 'day' end,
                     e.day::timestamp)::date,
-         e.tenant, sum(e.cost), count(*)
+         e.tenant, sum(e.cost), count(*) filter (where e.cost > 0)
   from public.analytics_events e
   where e.day between p_from and p_to and e.cost is not null
     and (p_tenants is null or e.tenant = any (p_tenants))

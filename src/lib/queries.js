@@ -56,19 +56,22 @@ const liveBackend = {
       })
     } catch (e) {
       if (/could not find the function|does not exist/i.test(e.message)) {
-        throw new Error('Falta aplicar sql/06_paneles_sistema.sql en Supabase para ver el panel de este sistema.')
+        const file = profile.startsWith('popeyes') ? '07_paneles_popeyes' : '06_paneles_sistema'
+        throw new Error(`Falta aplicar sql/${file}.sql en Supabase para ver el panel de este sistema.`)
       }
       throw e
     }
   },
 }
 
-const PROFILES = ['ruleta', 'racha', 'trabajo']
+const PROFILES = ['ruleta', 'racha', 'trabajo', 'popeyes_trabajo', 'popeyes_codigos']
 // Columnas numéricas de la serie temporal de cada panel (las que no lleguen se rellenan con 0)
 const PANEL_SERIES = {
   ruleta: ['spins', 'players', 'cost'],
   racha: ['claims', 'cars', 'players', 'cost'],
   trabajo: ['shifts', 'repairs', 'players', 'cost'],
+  popeyes_trabajo: ['cook_orders', 'deliveries', 'shifts', 'players', 'cost'],
+  popeyes_codigos: ['codes', 'web', 'salon'],
 }
 
 const be = isDemo ? demoBackend : liveBackend

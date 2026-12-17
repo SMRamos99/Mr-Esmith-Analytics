@@ -1,6 +1,7 @@
 // Panel por sistema en modo demo. Devuelve la misma forma que las funciones SQL
 // `analytics_panel_<perfil>` (sql/06_paneles_sistema.sql), calculada sobre las filas simuladas.
 import { bucketOf } from './dates'
+import { profileOf } from '../config/systems'
 
 const uniq = (rows) => new Set(rows.map((r) => r.user_id)).size
 const sum = (rows, fn) => rows.reduce((s, r) => s + fn(r), 0)
@@ -129,5 +130,78 @@ function trabajo(rows, g) {
   }
 }
 
-const BUILDERS = { ruleta, racha, trabajo }
-export const demoPanel = (profile, rows, g) => BUILDERS[profile](rows, g)
+function popeyesTrabajo(rows, g) {
+  const ini = rows.filter((r) => r.event === 'turno_inicio')
+  const fin = ini.filter((r) => r._x.fin)
+  const ped = rows.filter((r) => r.event === 'pedido_entregado')
+  const ofRol = (rs, rol) => rs.filter((r) => r.flag === rol)
+  const ordersBySes = groupBy(ped, (r) => r._x.ses)
+  const cost = (rs) => sum(rs, (r) => r.value ?? 0)
+  const routes = [...groupBy(ofRol(ped, 'repartidor'), (r) => r._x.ses).values()]
+  const routeCount = (done) => routes.filter((rs) => rs.some((r) => r._x.done) === done).length
+  return {
+    kpis: {
+      workers: uniq(rows),
+      cooks: uniq(ofRol(rows, 'cocinero')),
+      couriers: uniq(ofRol(rows, 'repartidor')),
+      shifts: ini.length,
+      open_shifts: ini.length - fin.length,
+      orders: ped.length,
+      cook_orders: ofRol(ped, 'cocinero').length,
+      deliveries: ofRol(ped, 'repartidor').length,
+      routes_done: ped.filter((r) => r._x.done).length,
+      paid: ped.filter((r) => r.value > 0).length,
+      cost: cost(rows),
+      avg_shift_s: avg(fin.map((r) => r._x.dur)),
+    },
+    series: seriesBy(rows, g, (rs) => {
+      const p = rs.filter((r) => r.event === 'pedido_entregado')
+      return {
+        cook_orders: ofRol(p, 'cocinero').length, deliveries: ofRol(p, 'repartidor').length,
+        shifts: rs.filter((r) => r.event === 'turno_inicio').length, players: uniq(rs), cost: cost(rs),
+      }
+    }),
+    roles: ['cocinero', 'repartidor'].map((rol, i) => {
+      const sh = ofRol(ini, rol)
+      const done = sh.filter((r) => r._x.fin)
+      const p = ofRol(ped, rol)
+      return {
+        rol, pos: i + 1, workers: uniq(ofRol(rows, rol)), shifts: sh.length, finished: done.length,
+        avg_shift_s: avg(done.map((r) => r._x.dur)), orders: p.length, paid: p.filter((r) => r.value > 0).length, cost: cost(p),
+      }
+    }),
+    combos: [...groupBy(ofRol(ped, 'cocinero'), (r) => r._x.combo)]
+      .map(([combo, rs]) => ({ combo, orders: rs.length, cost: cost(rs) }))
+      .sort((a, b) => b.orders - a.orders || a.combo.localeCompare(b.combo)).slice(0, 10),
+    stores: [...groupBy(ped, (r) => r._x.tienda)]
+      .map(([tienda, rs]) => ({
+        tienda, cook_orders: ofRol(rs, 'cocinero').length, deliveries: ofRol(rs, 'repartidor').length, cost: cost(rs),
+      })).sort((a, b) => b.cook_orders + b.deliveries - (a.cook_orders + a.deliveries)).slice(0, 8),
+    destinations: [...groupBy(ofRol(ped, 'repartidor'), (r) => r._x.destino)]
+      .map(([destino, rs]) => ({ destino, deliveries: rs.length }))
+      .sort((a, b) => b.deliveries - a.deliveries || a.destino.localeCompare(b.destino)).slice(0, 10),
+    route_status: [
+      { status: 'completed', shifts: routeCount(true) },
+      { status: 'incomplete', shifts: routeCount(false) },
+    ].filter((x) => x.shifts > 0),
+    shift_dur: hist(fin.map((r) => bucketOfDur(r._x.dur, SHIFT_LIMITS))),
+    orders_per_shift: hist(ini.map((r) => Math.min(5, ordersBySes.get(r._x.ses)?.length ?? 0)))
+      .map((h) => ({ orders: h.bucket, shifts: h.n })),
+  }
+}
+
+function popeyesCodigos(rows, g, all) {
+  const players = new Set(all.filter((r) => profileOf(r.system, true) === 'popeyes_trabajo' && r.event === 'turno_inicio').map((r) => r.user_id))
+  const coded = new Set(rows.map((r) => r.user_id))
+  const of = (rs, t) => rs.filter((r) => r.flag === t).length
+  return {
+    kpis: {
+      codes: rows.length, web: of(rows, 'WEB'), salon: of(rows, 'SALON'),
+      played: players.size, converted: [...players].filter((u) => coded.has(u)).length,
+    },
+    series: seriesBy(rows, g, (rs) => ({ codes: rs.length, web: of(rs, 'WEB'), salon: of(rs, 'SALON') })),
+  }
+}
+
+const BUILDERS = { ruleta, racha, trabajo, popeyes_trabajo: popeyesTrabajo, popeyes_codigos: popeyesCodigos }
+export const demoPanel = (profile, rows, g, all = rows) => BUILDERS[profile](rows, g, all)

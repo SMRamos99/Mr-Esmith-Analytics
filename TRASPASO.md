@@ -52,6 +52,16 @@ jugador al día.
 - `service_role` **no** tiene INSERT sobre `entel_trabajo_eventos` (sí sobre las otras dos), pero esa tabla ya
   recibe filas, así que el juego escribe con otra llave/rol. Confirmar con el desarrollador cuál.
 
+**Actualizado 2026-12-17: cliente nuevo Popeyes, 3 tablas** (columnas en `README.md`): `popeyes_trabajo_eventos`
+(cocinero/repartidor; `pedido_entregado`, `turno_inicio`, `turno_fin`), `popeyes_minijuego_sesiones` (un turno por
+fila, con duración y si terminó) y `popeyes_codigos_entregados` (un código WEB/SALON por jugador). Las tres tienen
+RLS activado **sin políticas ni grants** hasta aplicar `04` y `05`. Se registraron `popeyes_trabajo` y
+`popeyes_codigos` en `SYSTEMS` (tenant `popeyes`, excluyen `origen = 'studio'`); `popeyes_minijuego_sesiones` NO
+entra en la vista (duplicaría el turno) y solo la lee el panel (`sql/07_paneles_popeyes.sql`). Las únicas filas
+vistas fueron 6 pedidos de pruebas en Studio (cocinero 340, repartidor 150 por pedido); alguien las borró y las
+tres tablas están vacías, así que **el panel de Popeyes no se probó con datos reales** (solo con filas sintéticas
+en SQL, resultados comprobados a mano, y en modo demo). Por qué importa: el juego aún no ha enviado nada publicado.
+
 ## Estado de Supabase (lo que la persona aplicó a mano)
 Orden: `sql/01_indices.sql`, `02_vista_eventos.sql` (generada con `npm run gen:sql`; incluye columna `cost`),
 `03_funciones_rpc.sql` (v2, re-ejecutable), `04_rls.sql`, `05_permisos.sql`. Todos aplicados.
@@ -79,13 +89,18 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
 
 ## Qué hace la app (resumen)
 - **Tabs por marca** (decidido 2026-12-12): "Resumen" + una tab por cliente, sobre el filtro `tenants`.
-  Hoy solo existe Entel.
+  Entel y Popeyes (Popeyes aparece aunque aún no tenga filas, porque está en `TENANT_LABELS`).
 - **Panel por sistema** (2026-12-12): con un solo sistema en el filtro `systems` el Panel muestra KPIs y
   gráficos propios de ese sistema (`src/components/SystemPanels.jsx`, datos de `analytics_panel_<perfil>` en
   `sql/06_paneles_sistema.sql`, que lee las tablas base y respeta RLS). Cada sistema declara su `profile` en
   `systems.js`. **Hay que aplicar `sql/06` (y re-ejecutar `sql/03`, cambió `analytics_cost`) en Supabase**; sin
   eso el panel de un sistema muestra el aviso "Falta aplicar sql/06...". En modo demo hay tres sistemas
   simulados con estos perfiles. El PDF/CSV del Panel sigue exportando los widgets genéricos.
+- Panel de Popeyes (2026-12-17): perfiles `popeyes_trabajo` y `popeyes_codigos` (`sql/07`, **pendiente de aplicar**;
+  sin él el panel muestra "Falta aplicar sql/07..."). `premio_soles` de Popeyes cuenta como costo (decisión del
+  usuario: todo "soles" entregado es premio dentro del juego, igual que la ruleta de Entel). Un turno = fila de
+  `popeyes_minijuego_sesiones`. "Conversión a código" = jugadores con turno en el periodo que recibieron código
+  en el mismo rango. No se muestran `variante` (significado sin confirmar), `servidor_id` ni `jugador_nombre`.
 - Decisiones del panel por sistema: `analytics_cost` y el costo de cada panel cuentan solo eventos con premio
   > 0 (el promedio no se diluye con inicios de turno o autos); un "turno" es un `sesion_id`; "turnos sin
   salida" puede incluir turnos en curso; `servidor_id` y `jugador_nombre` no se muestran.

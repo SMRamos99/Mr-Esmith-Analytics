@@ -337,3 +337,7 @@ tr.total td { border-top: 1px solid var(--line); color: var(--muted); }
 .tier-cost { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
 @media (max-width: 1100px) { .kpis.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .kpis.n3 { grid-template-columns: 1fr; } }
+.role-block + .role-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.role-block h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; }
+.role-block h4 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.role-block .stats { margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }

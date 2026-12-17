@@ -24,5 +24,16 @@ create index if not exists idx_entel_racha_creado_en
 create index if not exists idx_entel_trabajo_ocurrido_en
   on public.entel_trabajo_eventos (ocurrido_en);
 
+-- ── Popeyes (verificado): ya traen índices por fecha, rol y jugador. Faltan los de instante exacto
+-- (heatmap por hora, tabla de eventos, alerta de "sin eventos") y el de inicio de turno que usa el panel.
+create index if not exists idx_popeyes_trabajo_ocurrido_en
+  on public.popeyes_trabajo_eventos (ocurrido_en);
+
+create index if not exists idx_popeyes_codigos_entregado_en
+  on public.popeyes_codigos_entregados (entregado_en);
+
+create index if not exists idx_popeyes_sesiones_iniciado_en
+  on public.popeyes_minijuego_sesiones (iniciado_en);
+
 -- ── Cuando una tabla tenga columna de cliente, el índice pedido es (tenant, timestamp):
 -- create index if not exists idx_<tabla>_tenant_ts on public.<tabla> (tenant_id, creado_en desc);

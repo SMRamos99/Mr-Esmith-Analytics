@@ -28,8 +28,15 @@ Tres tablas, todas de Entel y todas con RLS activado (`src/config/systems.js` ti
 - `entel_racha_eventos`: reclamos de racha diaria. `tipo` (`reclamo` / `auto_entregado`), `dia_racha` 1–7, `premio_soles`, `jugador_id` (Roblox), `jugador_nombre`, `origen` (`studio` / `publicado`).
 - `entel_trabajo_eventos`: sesiones de técnico. `tipo` (`tecnico_inicio` / `tecnico_salida` / `reparacion` / `reparacion_sin_pago`), `antena`, `falla` (`Electrical` / `Panels`), `premio_soles` (0 o 650), `duracion_segundos`, `sesion_id`, `servidor_id`, `origen`, `ocurrido_en` / `recibido_en`.
 
+Cliente nuevo (2026-12-17): **Popeyes**, con tres tablas más (también con RLS; el tenant es la constante `popeyes`):
+
+- `popeyes_trabajo_eventos`: el jugador trabaja de `rol` `cocinero` o `repartidor`. `tipo` (`turno_inicio` / `turno_fin` / `pedido_entregado`), `sesion_id` (turno), `pedido_id`, `tienda`, `destino` (repartidor), `combo_id` / `combo_nombre` / `variante` (cocinero), `ruta_total` / `ruta_completada` (repartidor), `premio_soles numeric`, `motivo`, `duracion_segundos`, `origen`, `ocurrido_en`, `fecha_peru`.
+- `popeyes_minijuego_sesiones`: una fila por turno (`sesion_id PK`) con `rol`, `iniciado_en`, `duracion_segundos`, `finalizado`. Se va actualizando durante el turno. **No entra en la vista** (repite el turno de trabajo_eventos); solo la lee el panel de Popeyes.
+- `popeyes_codigos_entregados`: un código por jugador (`UNIQUE (origen, jugador_id)`), `tipo_codigo` `WEB` o `SALON`, `entregado_en`, `fecha_peru`.
+
 Supuestos que de ahí salen:
-- No hay columna de cliente: el tenant es la constante `entel` en las tres.
+- Entel: no hay columna de cliente; el tenant es la constante `entel` en las tres. Popeyes igual con `popeyes`.
+- Popeyes trabajo: evento = `tipo`, flag = `rol`, valor = `premio_soles` (premio dentro del juego, cuenta como costo). Códigos: evento = `codigo_entregado`, flag = `tipo_codigo`. Ambos excluyen `origen = 'studio'`.
 - Ruleta: evento = `giro`, flag = el premio (`S/ 200`...). Racha: evento = `tipo`, flag = `Día N`. Trabajo: evento = `tipo`, flag = `falla`.
 - Racha y Trabajo **excluyen `origen = 'studio'`** (pruebas) de la vista (`onlyWhere` en `systems.js`).
 - `jugador_nombre` no entra a la vista: son usuarios de Roblox y no se exponen.
@@ -50,6 +57,7 @@ La app **no** modifica la base. Revisa y ejecuta en el SQL Editor de Supabase, e
 | `sql/03` (v2) | Incluye costo, retención, nuevos vs recurrentes y comparación A/B. Es re-ejecutable. |
 | `sql/05_permisos.sql` | `GRANT SELECT` a `authenticated` sobre la vista y las tablas (sin esto: "permission denied") |
 | `sql/06_paneles_sistema.sql` | Una función por sistema (`analytics_panel_ruleta`, `_racha`, `_trabajo`) con sus KPIs y desgloses propios. Re-ejecutable |
+| `sql/07_paneles_popeyes.sql` | Paneles de Popeyes (`analytics_panel_popeyes_trabajo` y `_popeyes_codigos`). Re-ejecutable |
 
 Después asigna el rol a tu usuario (instrucciones dentro de `04_rls.sql`) y vuelve a iniciar sesión. Si el juego inserta con la anon key, esas inserciones no funcionarán con RLS sin política de INSERT; deben usar service_role o una Edge Function.
 
@@ -63,7 +71,7 @@ Los filtros, KPIs, gráficos, tabla y reportes genéricos toman los sistemas de 
 
 **Panel propio por sistema (opcional).** Si el sistema envía datos que merecen KPIs y gráficos distintos (como
 antenas y fallas), agrega `profile: '<nombre>'` a su entrada, una función `analytics_panel_<nombre>` en
-`sql/06_paneles_sistema.sql` y su definición (KPIs y widgets) en `SYSTEM_PROFILES` de
+`sql/06_paneles_sistema.sql` (o 07 para Popeyes) y su definición (KPIs y widgets) en `SYSTEM_PROFILES` de
 `src/components/SystemPanels.jsx`. Sin `profile` se usa el panel genérico.
 
 ## Funciones
@@ -73,6 +81,8 @@ antenas y fallas), agrega `profile: '<nombre>'` a su entrada, una función `anal
   - **Ruleta**: giros, jugadores, costo, premio promedio y mayor, premios grandes; distribución de giros y costo por premio; giros por jugador.
   - **Racha**: reclamos, jugadores, completaron la racha (día 7), autos entregados, costo; embudo por día de racha (1 a 7) con premio por día.
   - **Trabajo**: técnicos, turnos (`sesion_id`), reparaciones pagadas y sin pago, reparaciones por turno, tiempo de reparación y de turno; reparaciones por falla y por antena, histogramas de duración, motivo de salida y reparaciones por turno.
+  - **Trabajo Popeyes**: trabajadores (cocineros y repartidores), turnos (de `popeyes_minijuego_sesiones`), pedidos cocinados, entregas, rutas completadas, pedidos por turno, duración del turno y costo; comparativo por rol, combos más pedidos, pedidos por tienda, destinos del reparto, rutas completadas vs sin completar, pedidos por turno y duración de turnos.
+  - **Códigos Popeyes**: códigos entregados (WEB vs SALÓN), mix de salón, jugadores del minijuego y conversión a código (jugadores del periodo que recibieron su código en el mismo rango).
   - Se mantienen los gráficos que aplican a todos (nuevos vs recurrentes, heatmap, retención, tabla de eventos). Los sistemas sin `profile` (o varios a la vez) usan el panel genérico.
 - Filtros globales (fechas con presets, clientes, sistemas, granularidad) reflejados en la URL: comparte el enlace.
 - KPIs con contador animado y variación vs. el periodo anterior de igual duración.

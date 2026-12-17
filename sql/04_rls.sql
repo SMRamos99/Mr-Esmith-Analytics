@@ -58,3 +58,41 @@ drop policy if exists client_read_own_tenant on public.entel_trabajo_eventos;
 create policy client_read_own_tenant on public.entel_trabajo_eventos
   for select to authenticated
   using (public.current_tenant() = 'entel');
+
+-- ── Tablas de Popeyes (tenant 'popeyes'): mismas dos políticas en cada una.
+-- popeyes_minijuego_sesiones no entra en la vista; solo la lee el panel (sql/07), y respeta estas políticas.
+alter table public.popeyes_trabajo_eventos enable row level security;
+
+drop policy if exists internal_read_all on public.popeyes_trabajo_eventos;
+create policy internal_read_all on public.popeyes_trabajo_eventos
+  for select to authenticated
+  using (public.is_internal());
+
+drop policy if exists client_read_own_tenant on public.popeyes_trabajo_eventos;
+create policy client_read_own_tenant on public.popeyes_trabajo_eventos
+  for select to authenticated
+  using (public.current_tenant() = 'popeyes');
+
+alter table public.popeyes_minijuego_sesiones enable row level security;
+
+drop policy if exists internal_read_all on public.popeyes_minijuego_sesiones;
+create policy internal_read_all on public.popeyes_minijuego_sesiones
+  for select to authenticated
+  using (public.is_internal());
+
+drop policy if exists client_read_own_tenant on public.popeyes_minijuego_sesiones;
+create policy client_read_own_tenant on public.popeyes_minijuego_sesiones
+  for select to authenticated
+  using (public.current_tenant() = 'popeyes');
+
+alter table public.popeyes_codigos_entregados enable row level security;
+
+drop policy if exists internal_read_all on public.popeyes_codigos_entregados;
+create policy internal_read_all on public.popeyes_codigos_entregados
+  for select to authenticated
+  using (public.is_internal());
+
+drop policy if exists client_read_own_tenant on public.popeyes_codigos_entregados;
+create policy client_read_own_tenant on public.popeyes_codigos_entregados
+  for select to authenticated
+  using (public.current_tenant() = 'popeyes');

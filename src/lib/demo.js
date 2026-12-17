@@ -30,8 +30,9 @@ const PRIZES = [
   [10000, 0.02],
 ]
 const RACHA_PRIZES = [500, 500, 700, 700, 1000, 1000, 1500]
-// Sistemas cuyo valor es dinero (premios en soles): ruleta, racha y trabajo
-const COST_SYSTEMS = new Set([DEMO_SYSTEMS[0].id, DEMO_SYSTEMS[2].id, DEMO_SYSTEMS[3].id])
+// Sistemas cuyo valor es dinero (premios en soles): ruleta, racha, trabajo técnico y cocina/reparto
+const COST_SYSTEMS = new Set([DEMO_SYSTEMS[0].id, DEMO_SYSTEMS[2].id, DEMO_SYSTEMS[3].id, DEMO_SYSTEMS[4].id])
+const COMBOS = [['Dúo Salsatón', 0.34], ['Combo Familiar', 0.22], ['Alitas x6', 0.2], ['Tenders x5', 0.16], ['Combo Personal', 0.08]]
 const HOUR_W =[2, 1, 1, 1, 1, 2, 3, 4, 5, 6, 6, 7, 8, 8, 8, 9, 10, 12, 15, 18, 20, 18, 11, 5]
 const DAYS = 60
 
@@ -51,6 +52,7 @@ function generate() {
   let seq = 0
   for (const t of TENANTS) {
     const streaks = new Map() // jugador -> { day, dia } último reclamo de racha
+    const coded = new Set() // jugadores que ya recibieron su código (uno por jugador)
     const pool = Array.from({ length: t.pool }, () => hex(r, 16))
     for (let i = DAYS - 1; i >= 0; i--) {
       const day = addDays(today, -i)
@@ -111,6 +113,27 @@ function generate() {
             })
           }
         }
+        // Popeyes: un turno de cocinero (pedidos de combos) o de repartidor (ruta de 5 entregas)
+        if (r() < 0.07) {
+          const pop = DEMO_SYSTEMS[4].id
+          const rol = r() < 0.55 ? 'cocinero' : 'repartidor'
+          const ses = `ses-${++seq}`
+          const fin = r() < 0.85
+          mk(pop, u, rol, 'turno_inicio', 0, { ses, rol, fin, dur: 40 + Math.floor(r() * 900) })
+          if (rol === 'cocinero') {
+            const n = 1 + Math.floor(r() * 5)
+            for (let k = 0; k < n; k++) mk(pop, u, rol, 'pedido_entregado', 340, { ses, rol, combo: pickWeighted(r, COMBOS), tienda: 'Popeyes' })
+          } else {
+            const delivered = r() < 0.6 ? 5 : 1 + Math.floor(r() * 4)
+            for (let k = 1; k <= delivered; k++) {
+              mk(pop, u, rol, 'pedido_entregado', 150, { ses, rol, destino: `Door_${1 + Math.floor(r() * 6)}`, tienda: 'Popeyes', done: k === 5 })
+            }
+          }
+          if (fin && !coded.has(u) && r() < 0.35) {
+            coded.add(u)
+            mk(DEMO_SYSTEMS[5].id, u, r() < 0.6 ? 'WEB' : 'SALON', 'codigo_entregado', null)
+          }
+        }
       }
     }
   }
@@ -142,6 +165,9 @@ export const demoBackend = {
   async compare(f, dim, segments) { await wait(); return agg.compare(agg.scopeRows(all(), f), f, dim, segments) },
   async systemPanel(f, profile, g) {
     await wait()
-    return demoPanel(profile, sub(f).filter((r) => profileOf(r.system, true) === profile), g)
+    // `inRange`: todos los sistemas del periodo y las marcas elegidas (sin el filtro de sistemas), porque
+    // el panel de códigos cruza con los jugadores del minijuego.
+    const inRange = all().filter((r) => r.day >= f.from && r.day <= f.to && (!f.tenants?.length || f.tenants.includes(r.tenant)))
+    return demoPanel(profile, sub(f).filter((r) => profileOf(r.system, true) === profile), g, inRange)
   },
 }

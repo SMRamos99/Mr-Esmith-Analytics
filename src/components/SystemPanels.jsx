@@ -85,6 +85,47 @@ export const SYSTEM_PROFILES = {
       { type: 'table', cls: 'span-12', generic: true },
     ],
   },
+  popeyes_trabajo: {
+    description: 'Cocineros y repartidores: turnos, pedidos entregados, combos, rutas y premios',
+    mainKey: 'workers',
+    unit: 'pedido',
+    kpis: [
+      { label: 'Trabajadores únicos', value: (k) => k.workers, spark: 'players', hint: (k) => `${formatNumber(k.cooks)} cocineros · ${formatNumber(k.couriers)} repartidores (un jugador puede ser ambos)` },
+      { label: 'Turnos', value: (k) => k.shifts, spark: 'shifts', hint: (k) => `${formatNumber(k.open_shifts)} sin terminar (en curso o cortados)` },
+      { label: 'Pedidos cocinados', value: (k) => k.cook_orders, spark: 'cook_orders', hint: 'Pedidos entregados por cocineros' },
+      { label: 'Entregas de reparto', value: (k) => k.deliveries, spark: 'deliveries', hint: 'Pedidos entregados por repartidores' },
+      { label: 'Rutas completadas', value: (k) => k.routes_done, hint: 'Entregas que cerraron la ruta del repartidor' },
+      { label: 'Pedidos por turno', fmt: 'ratio', value: (k) => (k.shifts ? k.orders / k.shifts : 0), hint: 'Pedidos entregados ÷ turnos' },
+      { label: 'Duración del turno', fmt: 'dur', value: (k) => k.avg_shift_s, hint: 'Promedio de turnos terminados' },
+      { label: 'Costo en premios', fmt: 'money', value: (k) => k.cost, spark: 'cost', hint: 'Soles entregados por pedido' },
+    ],
+    items: [
+      { type: 'series', cls: 'span-8' }, { type: 'roles', cls: 'span-4' },
+      { type: 'combos', cls: 'span-4' }, { type: 'stores', cls: 'span-4' }, { type: 'destinations', cls: 'span-4' },
+      { type: 'routes', cls: 'span-4' }, { type: 'ordshift', cls: 'span-4' }, { type: 'shiftdur', cls: 'span-4' },
+      { type: 'cost', cls: 'span-6' }, { type: 'newreturning', cls: 'span-6', generic: true },
+      { type: 'heatmap', cls: 'span-12', generic: true }, { type: 'retention', cls: 'span-12', generic: true },
+      { type: 'table', cls: 'span-12', generic: true },
+    ],
+  },
+  popeyes_codigos: {
+    description: 'Códigos WEB y SALÓN entregados y cuántos jugadores del minijuego los consiguen',
+    mainKey: 'codes',
+    unit: 'código',
+    kpis: [
+      { label: 'Códigos entregados', value: (k) => k.codes, spark: 'codes', hint: 'Un código por jugador' },
+      { label: 'Códigos WEB', value: (k) => k.web, spark: 'web', hint: 'Para canjear en la web' },
+      { label: 'Códigos SALÓN', value: (k) => k.salon, spark: 'salon', hint: 'Para canjear en el local' },
+      { label: 'Mix SALÓN', fmt: 'pct', value: (k) => (k.codes ? (k.salon / k.codes) * 100 : 0), hint: 'Parte de los códigos que son de salón' },
+      { label: 'Jugaron el minijuego', value: (k) => k.played, hint: 'Jugadores que iniciaron al menos un turno' },
+      { label: 'Conversión a código', fmt: 'pct', value: (k) => (k.played ? (k.converted / k.played) * 100 : 0), hint: 'Jugadores del periodo que recibieron su código' },
+    ],
+    items: [
+      { type: 'series', cls: 'span-8' }, { type: 'codetype', cls: 'span-4' },
+      { type: 'conversion', cls: 'span-6' }, { type: 'heatmap', cls: 'span-6', generic: true },
+      { type: 'table', cls: 'span-12', generic: true },
+    ],
+  },
 }
 
 /* ───────── Piezas comunes ───────── */
@@ -101,8 +142,8 @@ function Tip({ active, payload, label, g, fmt = formatNumber }) {
 }
 
 /** Tarjeta de un panel de sistema: resuelve carga, error y vacío. */
-function PanelCard({ title, subtitle, p, profile, className, h = 240, children }) {
-  const empty = p.data && p.data.current.kpis[SYSTEM_PROFILES[profile].mainKey] === 0
+function PanelCard({ title, subtitle, p, profile, className, h = 240, always = false, children }) {
+  const empty = !always && p.data && p.data.current.kpis[SYSTEM_PROFILES[profile].mainKey] === 0
   return (
     <Card title={title} subtitle={subtitle} className={className} busy={p.status === 'loading' && p.data}>
       {!p.data && p.status === 'error' ? <ErrorState error={p.error} onRetry={p.reload} />
@@ -174,7 +215,7 @@ export function SystemKpis({ profile, p }) {
     <div className={`kpis${def.kpis.length % 4 ? ' n3' : ''}`}>
       {def.kpis.map((k, i) => {
         const v = cur ? k.value(cur.kpis) : 0
-        const fmt = { money: soles, dur, ratio }[k.fmt] ?? formatNumber
+        const fmt = { money: soles, dur, ratio, pct: (n) => formatPct(n, 1) }[k.fmt] ?? formatNumber
         return (
           <motion.div
             key={k.label}
@@ -185,7 +226,7 @@ export function SystemKpis({ profile, p }) {
             {cur ? (
               <>
                 <strong className="kpi-value">
-                  {k.fmt === 'ratio' || k.fmt === 'dur' ? <span>{fmt(v)}</span> : <AnimatedNumber value={v} format={fmt} />}
+                  {k.fmt === 'ratio' || k.fmt === 'dur' || k.fmt === 'pct' ? <span>{fmt(v)}</span> : <AnimatedNumber value={v} format={fmt} />}
                 </strong>
                 <Delta cur={v} prev={k.value(prev.kpis)} />
               </>
@@ -212,6 +253,14 @@ const SERIES = {
   trabajo: {
     title: 'Turnos y reparaciones', subtitle: 'Turnos iniciados y antenas reparadas por periodo',
     area: { key: 'shifts', name: 'Turnos' }, line: { key: 'repairs', name: 'Reparaciones' },
+  },
+  popeyes_trabajo: {
+    title: 'Pedidos en el tiempo', subtitle: 'Pedidos cocinados y entregas de reparto por periodo',
+    area: { key: 'cook_orders', name: 'Pedidos cocinados' }, line: { key: 'deliveries', name: 'Entregas de reparto' },
+  },
+  popeyes_codigos: {
+    title: 'Códigos en el tiempo', subtitle: 'Códigos WEB y SALÓN entregados por periodo',
+    area: { key: 'web', name: 'Códigos WEB' }, line: { key: 'salon', name: 'Códigos SALÓN' },
   },
 }
 
@@ -474,13 +523,17 @@ function RepairDurCard({ p, className }) {
   )
 }
 
-function ShiftDurCard({ p, className }) {
+function ShiftDurCard({ profile = 'trabajo', p, className }) {
+  const pop = profile === 'popeyes_trabajo'
   return (
-    <PanelCard title="Duración de los turnos" subtitle="Tiempo entre el inicio y la salida del técnico" p={p} profile="trabajo" className={className}>
+    <PanelCard
+      title="Duración de los turnos" p={p} profile={profile} className={className}
+      subtitle={pop ? 'Tiempo que dura cada turno terminado' : 'Tiempo entre el inicio y la salida del técnico'}
+    >
       {(d) => (
         <>
           <Columns rows={fillBuckets(d.shift_dur, SHIFT_LABELS)} name="Turnos" color={PALETTE[2]} />
-          <p className="insight">Promedio: <b>{dur(d.kpis.avg_shift_s)}</b> por turno con salida registrada.</p>
+          <p className="insight">Promedio: <b>{dur(d.kpis.avg_shift_s)}</b> por turno {pop ? 'terminado' : 'con salida registrada'}.</p>
         </>
       )}
     </PanelCard>
@@ -525,10 +578,213 @@ function ExitsCard({ p, className }) {
   )
 }
 
+/* ───────── Popeyes ───────── */
+const ROLE_LABEL = { cocinero: 'Cocinero', repartidor: 'Repartidor' }
+const ROLE_COLOR = { cocinero: ACCENT, repartidor: PALETTE[1] }
+const ORDER_LABELS = ['Ninguno', '1', '2', '3', '4', '5 o más']
+
+/** Dona con leyenda: `rows` = [{ key, label, value, color }]. */
+function DonutList({ rows, name }) {
+  const total = sumBy(rows, 'value')
+  return (
+    <div className="donut">
+      <div className="chart" role="img" aria-label={name}>
+        <ResponsiveContainer width="100%" height={170}>
+          <PieChart>
+            <Tooltip content={<Tip />} />
+            <Pie data={rows} dataKey="value" nameKey="label" innerRadius={48} outerRadius={74} paddingAngle={2} stroke="none" animationDuration={800}>
+              {rows.map((x) => <Cell key={x.key} fill={x.color} />)}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="legend col">
+        {rows.map((x) => (
+          <li key={x.key}>
+            <i style={{ background: x.color }} />
+            <span>{x.label}</span>
+            <b>{formatPct(pct(x.value, total), 0)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function RolesCard({ p, className }) {
+  return (
+    <PanelCard title="Cocinero y repartidor" subtitle="Cómo le va a cada rol en el periodo" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => (
+        <>
+          {d.roles.map((r) => (
+            <div key={r.rol} className="role-block">
+              <h4><i style={{ background: ROLE_COLOR[r.rol] }} />{ROLE_LABEL[r.rol] ?? r.rol}</h4>
+              <div className="stats">
+                <div><span>Trabajadores</span><b>{formatNumber(r.workers)}</b></div>
+                <div><span>Turnos</span><b>{formatNumber(r.shifts)}</b></div>
+                <div><span>{r.rol === 'repartidor' ? 'Entregas' : 'Pedidos'}</span><b>{formatNumber(r.orders)}</b></div>
+                <div title="Promedio de turnos terminados"><span>Duración del turno</span><b>{r.finished ? dur(r.avg_shift_s) : '—'}</b></div>
+              </div>
+              <p className="insight">Premios: <b>{soles(r.cost)}</b>{r.paid ? <> · <b>{soles(r.cost / r.paid)}</b> por pedido</> : null}</p>
+            </div>
+          ))}
+        </>
+      )}
+    </PanelCard>
+  )
+}
+
+function CombosCard({ p, className }) {
+  return (
+    <PanelCard title="Combos más pedidos" subtitle="Pedidos entregados por los cocineros, por combo" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => d.combos.length === 0
+        ? <EmptyState title="Sin pedidos de cocina" hint="Aún no hay pedidos entregados por cocineros en este periodo." />
+        : (
+          <BarList rows={d.combos.map((c) => ({
+            key: c.combo, label: c.combo, color: ROLE_COLOR.cocinero,
+            value: c.orders, meta: soles(c.cost), right: formatNumber(c.orders),
+          }))}
+          />
+        )}
+    </PanelCard>
+  )
+}
+
+function StoresCard({ p, className }) {
+  return (
+    <PanelCard title="Pedidos por tienda" subtitle="Dónde se entregan los pedidos" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => d.stores.length === 0
+        ? <EmptyState title="Sin tiendas" hint="Los pedidos de este periodo no traen tienda." />
+        : (
+          <BarList rows={d.stores.map((t) => ({
+            key: t.tienda, label: t.tienda, color: PALETTE[2], value: t.cook_orders + t.deliveries,
+            meta: `${formatNumber(t.cook_orders)} cocina · ${formatNumber(t.deliveries)} reparto`, right: formatNumber(t.cook_orders + t.deliveries),
+          }))}
+          />
+        )}
+    </PanelCard>
+  )
+}
+
+const destinationName = (d) => d.replace(/^Door_/, 'Puerta ')
+
+function DestinationsCard({ p, className }) {
+  return (
+    <PanelCard title="Destinos del reparto" subtitle="Entregas por destino del repartidor" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => d.destinations.length === 0
+        ? <EmptyState title="Sin entregas" hint="Aún no hay entregas de reparto en este periodo." />
+        : (
+          <BarList rows={d.destinations.map((x) => ({
+            key: x.destino, label: destinationName(x.destino), color: ROLE_COLOR.repartidor, value: x.deliveries, right: formatNumber(x.deliveries),
+          }))}
+          />
+        )}
+    </PanelCard>
+  )
+}
+
+function RoutesCard({ p, className }) {
+  return (
+    <PanelCard title="Rutas del repartidor" subtitle="Turnos de reparto que llegaron al final de la ruta" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => {
+        const get = (s) => d.route_status.find((x) => x.status === s)?.shifts ?? 0
+        const rows = [
+          { key: 'completed', label: 'Ruta completada', value: get('completed'), color: PALETTE[1] },
+          { key: 'incomplete', label: 'Ruta sin completar', value: get('incomplete'), color: PALETTE[3] },
+        ]
+        return (
+          <>
+            {sumBy(rows, 'value') === 0
+              ? <EmptyState title="Sin rutas" hint="Ningún repartidor hizo entregas en este periodo." />
+              : <DonutList rows={rows} name="Rutas completadas y sin completar" />}
+            <p className="insight"><b>{formatNumber(d.kpis.routes_done)}</b> ruta{d.kpis.routes_done === 1 ? '' : 's'} completada{d.kpis.routes_done === 1 ? '' : 's'} en el periodo.</p>
+          </>
+        )
+      }}
+    </PanelCard>
+  )
+}
+
+function OrdersShiftCard({ p, className }) {
+  return (
+    <PanelCard title="Pedidos por turno" subtitle="Cuántos pedidos entrega un trabajador en cada turno" p={p} profile="popeyes_trabajo" className={className}>
+      {(d) => {
+        const rows = ORDER_LABELS.map((label, n) => ({ label, value: d.orders_per_shift.find((r) => r.orders === n)?.shifts ?? 0 }))
+        const total = sumBy(rows, 'value')
+        return (
+          <>
+            <Columns rows={rows} name="Turnos" color={PALETTE[0]} />
+            <p className="insight"><b>{formatPct(pct(total - rows[0].value, total), 0)}</b> de los turnos entregó al menos un pedido.</p>
+          </>
+        )
+      }}
+    </PanelCard>
+  )
+}
+
+const CODE_LABEL = { web: 'WEB', salon: 'SALÓN' }
+
+function CodeTypeCard({ p, className }) {
+  return (
+    <PanelCard title="WEB o SALÓN" subtitle="Tipo de código entregado" p={p} profile="popeyes_codigos" className={className}>
+      {(d) => {
+        const rows = [
+          { key: 'web', label: CODE_LABEL.web, value: d.kpis.web, color: PALETTE[0] },
+          { key: 'salon', label: CODE_LABEL.salon, value: d.kpis.salon, color: PALETTE[1] },
+        ]
+        return (
+          <>
+            <DonutList rows={rows} name="Códigos WEB y SALÓN" />
+            <p className="insight"><b>{formatNumber(d.kpis.codes)}</b> código{d.kpis.codes === 1 ? '' : 's'} entregado{d.kpis.codes === 1 ? '' : 's'} en el periodo.</p>
+          </>
+        )
+      }}
+    </PanelCard>
+  )
+}
+
+function ConversionCard({ p, className }) {
+  return (
+    <PanelCard title="Del minijuego al código" subtitle="Jugadores del periodo y los que recibieron su código" p={p} profile="popeyes_codigos" className={className} always>
+      {(d) => {
+        const { played, converted } = d.kpis
+        const rows = [
+          { key: 'played', label: 'Jugaron', value: played, color: ACCENT, share: 100 },
+          { key: 'converted', label: 'Con código', value: converted, color: PALETTE[1], share: pct(converted, played) },
+        ]
+        return (
+          <>
+            <div className="tier-head funnel"><span>Paso</span><span>Jugadores (% de los que jugaron)</span><span /></div>
+            <ol className="tiers funnel">
+              {rows.map((r, i) => (
+                <li key={r.key}>
+                  <b>{r.label}</b>
+                  <div className="tier-bar">
+                    <motion.div
+                      className="rank-fill" style={{ background: r.color }}
+                      initial={{ width: 0 }} animate={{ width: `${pct(r.value, Math.max(1, played))}%` }}
+                      transition={{ duration: 0.7, delay: i * 0.05, ease: 'easeOut' }}
+                    />
+                    <span>{formatNumber(r.value)} <em>({formatPct(r.share, 0)})</em></span>
+                  </div>
+                  <span className="tier-cost" />
+                </li>
+              ))}
+            </ol>
+            <p className="insight">Solo cuentan los jugadores que iniciaron un turno en el periodo y recibieron su código dentro del mismo rango de fechas.</p>
+          </>
+        )
+      }}
+    </PanelCard>
+  )
+}
+
 const CARDS = {
   series: SeriesCard, cost: CostCard, prizes: PrizesCard, perplayer: PerPlayerCard, funnel: FunnelCard,
   faults: FaultsCard, antennas: AntennasCard, repshift: RepShiftCard, repairdur: RepairDurCard,
   shiftdur: ShiftDurCard, exits: ExitsCard,
+  roles: RolesCard, combos: CombosCard, stores: StoresCard, destinations: DestinationsCard, routes: RoutesCard,
+  ordshift: OrdersShiftCard, codetype: CodeTypeCard, conversion: ConversionCard,
 }
 
 /** Widget propio de un sistema (los genéricos del perfil, como retención, usan WidgetView). */

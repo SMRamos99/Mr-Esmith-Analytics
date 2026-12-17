@@ -40,6 +40,32 @@ with (security_invoker = true) as
          t."premio_soles"::numeric as value,
          t."premio_soles"::numeric as cost
   from public."entel_trabajo_eventos" t
+  where t."origen" = 'publicado'
+  union all
+  select 'popeyes_trabajo'::text as system,
+         'popeyes'::text as tenant,
+         t."evento_id"::text as id,
+         t."ocurrido_en" as ts,
+         t."fecha_peru" as day,
+         t."jugador_id"::text as user_id,
+         t."rol"::text as flag,
+         t."tipo"::text as event,
+         t."premio_soles"::numeric as value,
+         t."premio_soles"::numeric as cost
+  from public."popeyes_trabajo_eventos" t
+  where t."origen" = 'publicado'
+  union all
+  select 'popeyes_codigos'::text as system,
+         'popeyes'::text as tenant,
+         t."evento_id"::text as id,
+         t."entregado_en" as ts,
+         t."fecha_peru" as day,
+         t."jugador_id"::text as user_id,
+         t."tipo_codigo"::text as flag,
+         'codigo_entregado'::text as event,
+         null::numeric as value,
+         null::numeric as cost
+  from public."popeyes_codigos_entregados" t
   where t."origen" = 'publicado';
 
 comment on view public.analytics_events is 'Eventos de todos los sistemas con forma común (system, tenant, id, ts, day, user_id, flag, event, value, cost).';

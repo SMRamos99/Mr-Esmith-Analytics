@@ -11,7 +11,7 @@ const HINTS = {
   flags: 'Combinaciones sistema + flag con actividad',
 }
 
-const SPARK = { events: '#ff7a59', users: '#5eead4', sessions: '#818cf8', flags: '#f59e0b' }
+const SPARK = { events: '#5fae00', users: '#9d5ce8', sessions: '#0f9fb5', flags: '#e06c1f' }
 
 export function Delta({ cur, prev }) {
   const d = delta(cur, prev)

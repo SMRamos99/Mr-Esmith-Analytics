@@ -149,7 +149,7 @@ export function RetentionTable({ title, filters, className }) {
                           return (
                             <td key={n} className="num">
                               {v == null ? <span className="muted">–</span> : (
-                                <span className="rcell" style={{ background: heatColor(t), color: t > 0.55 ? '#1a0b06' : '#e8ecf4' }}
+                                <span className="rcell" style={{ background: heatColor(t), color: t > 0.66 ? '#0f0f0d' : '#fefae1' }}
                                   title={`${row[`r${n}`]} de ${row[`e${n}`]} usuarios`}>{formatPct(v * 100, 0)}</span>
                               )}
                             </td>

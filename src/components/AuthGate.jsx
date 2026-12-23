@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isDemo, supabase } from '../lib/supabase'
+import logoCompleto from '../assets/logo-completo.png'
 
 /**
  * En modo real las funciones RPC solo se ejecutan con usuario autenticado (ver sql/04_rls.sql),
@@ -32,6 +33,7 @@ export default function AuthGate({ children }) {
   }
   return (
     <div className="login">
+      <img className="login-logo" src={logoCompleto} alt="Mr. Esmith, La Agency" />
       <form className="card" onSubmit={submit}>
         <h1>Perú City <span>Analytics</span></h1>
         <p className="muted">Acceso interno de Ludiq</p>

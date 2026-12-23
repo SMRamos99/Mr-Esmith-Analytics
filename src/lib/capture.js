@@ -2,7 +2,7 @@
 import { DAYS } from './format'
 import { heatColor } from './theme'
 
-const BG = '#111826'
+const BG = '#1b0f2e'
 
 /** Imagen de la primera gráfica SVG del widget `wid` si está en pantalla; null si no. */
 export async function captureSvg(wid) {
@@ -56,16 +56,16 @@ export function drawHeatmap(heat) {
   const map = new Map(heat.map((c) => [c.dow * 24 + c.hour, c.events]))
   const max = Math.max(1, ...map.values())
   ctx.font = '11px Helvetica, Arial, sans-serif'
-  ctx.fillStyle = '#8b96ab'
+  ctx.fillStyle = '#ab9cc9'
   ctx.textAlign = 'center'
   for (let hr = 0; hr < 24; hr += 3) ctx.fillText(String(hr), left + hr * (cell + gap) + cell / 2, 15)
   ctx.textAlign = 'left'
   DAYS.forEach((d, r) => {
-    ctx.fillStyle = '#8b96ab'
+    ctx.fillStyle = '#ab9cc9'
     ctx.fillText(d, 4, top + r * (cell + gap) + cell / 2 + 4)
     for (let hr = 0; hr < 24; hr++) {
       const v = map.get(r * 24 + hr) ?? 0
-      ctx.fillStyle = v ? heatColor(v / max) : '#131a2a'
+      ctx.fillStyle = v ? heatColor(v / max) : '#190e2b'
       ctx.beginPath()
       ctx.roundRect(left + hr * (cell + gap), top + r * (cell + gap), cell, cell, 4)
       ctx.fill()

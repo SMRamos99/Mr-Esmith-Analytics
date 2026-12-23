@@ -72,7 +72,7 @@ export function TimeChart({ title, filters, a, className, update }) {
                   ))}
                   <Area type="monotone" dataKey="events" name="Eventos" stroke={ACCENT} strokeWidth={2} fill="url(#gEv)" animationDuration={900} />
                   <Line type="monotone" dataKey="users" name="Usuarios únicos" stroke={PALETTE[0]} strokeWidth={2} dot={false} animationDuration={900} />
-                  <Line type="monotone" dataKey="prevEvents" name="Periodo anterior" stroke="#c9d2e3" strokeOpacity={0.75} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls animationDuration={900} />
+                  <Line type="monotone" dataKey="prevEvents" name="Periodo anterior" stroke="#d9cfe8" strokeOpacity={0.75} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls animationDuration={900} />
                   {average.lines(d.series)}
                 </ComposedChart>
               </ResponsiveContainer>
@@ -209,7 +209,7 @@ export function Heatmap({ title, a, className }) {
                       <motion.span
                         key={`${r}-${h}`}
                         className="heat-c"
-                        style={{ background: v ? heatColor(v / max) : '#131a2a' }}
+                        style={{ background: v ? heatColor(v / max) : '#190e2b' }}
                         title={`${day} ${String(h).padStart(2, '0')}:00 · ${formatNumber(v)} eventos`}
                         initial={{ opacity: 0, scale: 0.6 }}
                         animate={{ opacity: 1, scale: 1 }}

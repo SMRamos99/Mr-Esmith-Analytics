@@ -1,7 +1,9 @@
-// Paleta categórica (contraste AA sobre el fondo oscuro) usada igual en todos los gráficos.
-export const PALETTE = ['#5eead4', '#f59e0b', '#818cf8', '#f472b6', '#a3e635', '#38bdf8', '#fb7185', '#c4b5fd']
-export const ACCENT = '#ff7a59'
-export const CHART = { grid: '#222b3d', axis: '#8b96ab', text: '#e8ecf4' }
+// Paleta categórica derivada de la marca, validada para daltonismo sobre la superficie #1b0f2e.
+// Ojo: con deuteranopia ACCENT (lima) se confunde con PALETTE[1] (naranja), así que no van juntos en un gráfico.
+// El 7.º y 8.º color también se parecen; ahí la leyenda es la que distingue.
+export const PALETTE = ['#9d5ce8', '#e06c1f', '#0f9fb5', '#b8900a', '#dd4f9a', '#3f86e0', '#e5575c', '#5fae00']
+export const ACCENT = '#5fae00' // lima de marca, un paso más oscuro para que se lea en gráficos
+export const CHART = { grid: '#33214f', axis: '#ab9cc9', text: '#fefae1' }
 
 const assigned = new Map()
 /** Color estable por clave (sistema, cliente...): el mismo color en todos los gráficos. */
@@ -11,12 +13,12 @@ export function colorFor(key) {
 }
 export const registerKeys = (keys) => keys.forEach(colorFor)
 
-// Escala secuencial para el heatmap: oscuro -> azul -> coral -> ámbar
+// Escala secuencial para el heatmap: un solo tono, del morado oscuro al lila claro
 const STOPS = [
-  [0, [23, 32, 51]],
-  [0.35, [59, 74, 143]],
-  [0.7, [255, 122, 89]],
-  [1, [255, 209, 102]],
+  [0, [38, 21, 65]],
+  [0.4, [106, 42, 176]],
+  [0.72, [163, 94, 232]],
+  [1, [228, 204, 255]],
 ]
 export function heatColor(t) {
   const x = Math.max(0, Math.min(1, t))

@@ -1,4 +1,5 @@
 // Exportaciones: CSV y PDF a partir de las mismas "secciones" tabulares que ven los widgets.
+import logoHead from '../assets/logo-cabeza.png'
 import { formatTs, formatBucket, DAYS, delta, formatNumber, formatPct } from './format'
 import { fetchEvents, fetchAllEvents, fetchCompare, fetchRetention } from './queries'
 import { captureSvg, drawHeatmap } from './capture'
@@ -153,6 +154,16 @@ async function imageFor(item, data) {
   return captureSvg(item.wid ?? item.type)
 }
 
+const dataUrl = async (url) => {
+  const blob = await (await fetch(url)).blob()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+}
+
 /** PDF del reporte (jspdf se carga bajo demanda para no inflar el bundle inicial). */
 export async function exportReportPdf({ title, items, data, filters, labels }) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
@@ -161,12 +172,14 @@ export async function exportReportPdf({ title, items, data, filters, labels }) {
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
 
-  doc.setFillColor(11, 15, 23)
+  doc.setFillColor(131, 43, 209)
   doc.rect(0, 0, W, 84, 'F')
+  const logo = await dataUrl(logoHead).catch(() => null)
+  if (logo) doc.addImage(logo, 'PNG', W - 98, 16, 58, 52.5)
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'bold').setFontSize(18).text(title, 40, 38)
-  doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(190, 198, 214)
-  doc.text(doc.splitTextToSize(filterSummary(filters, labels), W - 80), 40, 56)
+  doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(254, 250, 225)
+  doc.text(doc.splitTextToSize(filterSummary(filters, labels), W - 160), 40, 56)
   doc.text(`Generado ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })} | Peru City Analytics`, 40, 75)
 
   let y = 108
@@ -189,7 +202,7 @@ export async function exportReportPdf({ title, items, data, filters, labels }) {
         head: [s.head],
         body: s.body.map((r) => r.map((c) => (typeof c === 'number' ? formatNumber(c) : String(c)))),
         styles: { fontSize: 8, cellPadding: 4 },
-        headStyles: { fillColor: [255, 122, 89], textColor: 255 },
+        headStyles: { fillColor: [131, 43, 209], textColor: 255 },
         alternateRowStyles: { fillColor: [245, 247, 251] },
         margin: { left: 40, right: 40 },
       })
@@ -201,7 +214,7 @@ export async function exportReportPdf({ title, items, data, filters, labels }) {
         head: [NOTE_HEAD],
         body: noteRows(extras.notes).map((r) => r.map(String)),
         styles: { fontSize: 8, cellPadding: 3 },
-        headStyles: { fillColor: [255, 209, 102], textColor: 30 },
+        headStyles: { fillColor: [139, 251, 2], textColor: 15 },
         margin: { left: 40, right: 40 },
       })
       cursor = doc.lastAutoTable.finalY

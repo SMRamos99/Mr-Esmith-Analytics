@@ -13,6 +13,8 @@ import { profileOf, systemBelongsTo } from './config/systems'
 import { useFilterOptions, useFilters, useOverview, useSystemPanel } from './hooks/hooks'
 import { isDemo, supabase } from './lib/supabase'
 import { DEFAULT_TITLES, exportEventsCsv, exportReportCsv, exportReportPdf } from './lib/export'
+import logoCabeza from './assets/logo-cabeza.png'
+import logoMascota from './assets/logo-mascota.png'
 
 const NAV = [
   { id: 'panel', label: 'Panel', icon: 'M4 13h6V4H4v9zm0 7h6v-5H4v5zm8 0h8V11h-8v9zm0-16v5h8V4h-8z' },
@@ -141,7 +143,7 @@ function Shell() {
     return (
       <div className="shell tv">
         <div className="tv-bar">
-          <span><b>Perú City</b> · Analytics</span>
+          <span><img className="brand-head" src={logoCabeza} alt="Mr. Esmith" /><b>Perú City</b> · Analytics</span>
           <span className="range-note">{filters.from} → {filters.to} · se actualiza cada minuto</span>
           <button type="button" className="btn" onClick={() => setTv(false)}>Salir del modo TV (Esc)</button>
         </div>
@@ -158,7 +160,7 @@ function Shell() {
   return (
     <div className="shell">
       <nav className="side" aria-label="Navegación principal">
-        <div className="brand"><span className="mark">PC</span><div><b>Perú City</b><small>Analytics · Ludiq</small></div></div>
+        <div className="brand"><img className="brand-logo" src={logoMascota} alt="Mr. Esmith" /><img className="brand-head" src={logoCabeza} alt="Mr. Esmith" /><div><b>Perú City</b><small>Analytics · Ludiq</small></div></div>
         <ul>
           {NAV.map((n) => (
             <li key={n.id}>

@@ -6,9 +6,9 @@ export function EmptyState({ title = 'Sin datos para estos filtros', hint = 'Pru
   return (
     <div className="state" role="status">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="6" y="22" width="6" height="12" rx="1.5" fill="#2a3550" />
-        <rect x="17" y="14" width="6" height="20" rx="1.5" fill="#2a3550" />
-        <rect x="28" y="8" width="6" height="26" rx="1.5" fill="#2a3550" strokeDasharray="2 2" />
+        <rect x="6" y="22" width="6" height="12" rx="1.5" fill="#4a2f78" />
+        <rect x="17" y="14" width="6" height="20" rx="1.5" fill="#4a2f78" />
+        <rect x="28" y="8" width="6" height="26" rx="1.5" fill="#4a2f78" strokeDasharray="2 2" />
       </svg>
       <strong>{title}</strong>
       <span>{hint}</span>

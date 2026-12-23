@@ -22,7 +22,7 @@ const sumBy = (rows, key) => rows.reduce((s, r) => s + r[key], 0)
 const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`)
 
 /* ───────── Definición de cada perfil: KPIs y distribución del panel ───────── */
-const KPI_COLORS = ['#ff7a59', '#5eead4', '#818cf8', '#f59e0b']
+const KPI_COLORS = ['#5fae00', '#9d5ce8', '#0f9fb5', '#e06c1f']
 
 export const SYSTEM_PROFILES = {
   ruleta: {
@@ -424,7 +424,7 @@ function FunnelCard({ p, className }) {
                   <b>Día {r.day}</b>
                   <div className="tier-bar">
                     <motion.div
-                      className="rank-fill" style={{ background: r.day === 7 ? PALETTE[1] : ACCENT }}
+                      className="rank-fill" style={{ background: r.day === 7 ? PALETTE[0] : ACCENT }}
                       initial={{ width: 0 }} animate={{ width: `${pct(r.players, max)}%` }}
                       transition={{ duration: 0.7, delay: i * 0.05, ease: 'easeOut' }}
                     />
@@ -589,7 +589,7 @@ function ExitsCard({ p, className }) {
 
 /* ───────── Popeyes ───────── */
 const ROLE_LABEL = { cocinero: 'Cocinero', repartidor: 'Repartidor' }
-const ROLE_COLOR = { cocinero: ACCENT, repartidor: PALETTE[1] }
+const ROLE_COLOR = { cocinero: ACCENT, repartidor: PALETTE[0] }
 const ORDER_LABELS = ['Ninguno', '1', '2', '3', '4', '5 o más']
 
 /** Dona con leyenda: `rows` = [{ key, label, value, color }]. */
@@ -698,8 +698,8 @@ function RoutesCard({ p, className }) {
       {(d) => {
         const get = (s) => d.route_status.find((x) => x.status === s)?.shifts ?? 0
         const rows = [
-          { key: 'completed', label: 'Ruta completada', value: get('completed'), color: PALETTE[1] },
-          { key: 'incomplete', label: 'Ruta sin completar', value: get('incomplete'), color: PALETTE[3] },
+          { key: 'completed', label: 'Ruta completada', value: get('completed'), color: PALETTE[0] },
+          { key: 'incomplete', label: 'Ruta sin completar', value: get('incomplete'), color: PALETTE[1] },
         ]
         return (
           <>
@@ -759,7 +759,7 @@ function ConversionCard({ p, className }) {
         const { played, converted } = d.kpis
         const rows = [
           { key: 'played', label: 'Jugaron', value: played, color: ACCENT, share: 100 },
-          { key: 'converted', label: 'Con código', value: converted, color: PALETTE[1], share: pct(converted, played) },
+          { key: 'converted', label: 'Con código', value: converted, color: PALETTE[0], share: pct(converted, played) },
         ]
         return (
           <>

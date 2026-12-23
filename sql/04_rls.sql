@@ -6,7 +6,7 @@
 -- este script no abre INSERT a nadie más.
 --
 -- Roles (se guardan en app_metadata del usuario de Supabase Auth; el usuario NO puede editarlo):
---   {"role": "internal"}                       -> equipo Ludiq, ve todos los clientes
+--   {"role": "internal"}                       -> equipo Mr. Esmith, ve todos los clientes
 --   {"role": "client", "tenant": "entel"}      -> cliente, ve solo su tenant
 -- Asignar (SQL editor):
 --   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"internal"}'

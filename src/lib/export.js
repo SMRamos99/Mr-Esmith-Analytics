@@ -1,8 +1,6 @@
-// Exportaciones: CSV y PDF a partir de las mismas "secciones" tabulares que ven los widgets.
-import logoHead from '../assets/logo-cabeza.png'
+// Exportación a CSV y las "secciones" tabulares de cada widget. El PDF está en pdf.js.
 import { formatTs, formatBucket, DAYS, delta, formatNumber, formatPct } from './format'
 import { fetchEvents, fetchAllEvents, fetchCompare, fetchRetention } from './queries'
-import { captureSvg, drawHeatmap } from './capture'
 import { listNotes, visibleNotes } from './annotations'
 
 const noteRows = (notes) => notes.map((n) => [n.n, n.date, n.text])
@@ -142,89 +140,4 @@ export async function exportReportCsv({ title, items, data, filters, labels }) {
     if (s && it.type === 'timeseries' && extras.notes.length) parts.push('', csvCell('Anotaciones'), toCsv(NOTE_HEAD, noteRows(extras.notes)))
   }
   download(`reporte_${stamp()}.csv`, `﻿${parts.join('\r\n')}`, 'text/csv;charset=utf-8')
-}
-
-// Widgets cuyo gráfico se incluye como imagen en el PDF (si están en pantalla)
-const IMAGE_TYPES = new Set(['timeseries', 'newreturning', 'cost', 'systems', 'tenants', 'heatmap'])
-const IMAGE_ONLY = new Set(['timeseries', 'newreturning', 'systems', 'tenants', 'heatmap'])
-
-async function imageFor(item, data) {
-  if (!IMAGE_TYPES.has(item.type)) return null
-  if (item.type === 'heatmap') return drawHeatmap(data.heatmap)
-  return captureSvg(item.wid ?? item.type)
-}
-
-const dataUrl = async (url) => {
-  const blob = await (await fetch(url)).blob()
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
-}
-
-/** PDF del reporte (jspdf se carga bajo demanda para no inflar el bundle inicial). */
-export async function exportReportPdf({ title, items, data, filters, labels }) {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-  const extras = await gatherExtras(items, filters)
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' })
-  const W = doc.internal.pageSize.getWidth()
-  const H = doc.internal.pageSize.getHeight()
-
-  doc.setFillColor(131, 43, 209)
-  doc.rect(0, 0, W, 84, 'F')
-  const logo = await dataUrl(logoHead).catch(() => null)
-  if (logo) doc.addImage(logo, 'PNG', W - 98, 16, 58, 52.5)
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold').setFontSize(18).text(title, 40, 38)
-  doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(254, 250, 225)
-  doc.text(doc.splitTextToSize(filterSummary(filters, labels), W - 160), 40, 56)
-  doc.text(`Generado ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })} | Peru City Analytics`, 40, 75)
-
-  let y = 108
-  for (const it of items) {
-    const s = sectionFor(it, data, extras, filters.g)
-    if (!s) continue
-    const img = await imageFor(it, data)
-    const imgH = img ? Math.min(((W - 80) * img.h) / img.w, 300) : 0
-    if (y + 30 + (img ? imgH : 60) > H - 40) { doc.addPage(); y = 50 }
-    doc.setTextColor(20, 26, 40).setFont('helvetica', 'bold').setFontSize(12).text(s.title, 40, y)
-    let cursor = y + 8
-    if (img) {
-      const imgW = (imgH * img.w) / img.h
-      doc.addImage(img.url, 'JPEG', 40, cursor, Math.min(imgW, W - 80), imgH)
-      cursor += imgH + 6
-    }
-    if (!img || !IMAGE_ONLY.has(it.type)) {
-      autoTable(doc, {
-        startY: cursor,
-        head: [s.head],
-        body: s.body.map((r) => r.map((c) => (typeof c === 'number' ? formatNumber(c) : String(c)))),
-        styles: { fontSize: 8, cellPadding: 4 },
-        headStyles: { fillColor: [131, 43, 209], textColor: 255 },
-        alternateRowStyles: { fillColor: [245, 247, 251] },
-        margin: { left: 40, right: 40 },
-      })
-      cursor = doc.lastAutoTable.finalY
-    }
-    if (it.type === 'timeseries' && extras.notes.length) {
-      autoTable(doc, {
-        startY: cursor + 6,
-        head: [NOTE_HEAD],
-        body: noteRows(extras.notes).map((r) => r.map(String)),
-        styles: { fontSize: 8, cellPadding: 3 },
-        headStyles: { fillColor: [139, 251, 2], textColor: 15 },
-        margin: { left: 40, right: 40 },
-      })
-      cursor = doc.lastAutoTable.finalY
-    }
-    y = cursor + 26
-  }
-  const pages = doc.getNumberOfPages()
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i)
-    doc.setFontSize(8).setTextColor(130).text(`${i} / ${pages}`, W - 60, H - 20)
-  }
-  doc.save(`reporte_${stamp()}.pdf`)
 }

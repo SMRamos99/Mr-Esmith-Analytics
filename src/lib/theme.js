@@ -9,8 +9,12 @@ const assigned = new Map()
 /** Color estable por clave (sistema, cliente...): el mismo color en todos los gráficos. */
 export function colorFor(key) {
   if (!assigned.has(key)) assigned.set(key, PALETTE[assigned.size % PALETTE.length])
-  return assigned.get(key)
+  return overrides[key] ?? assigned.get(key)
 }
+export const baseColorFor = (key) => { colorFor(key); return assigned.get(key) }
+// Colores elegidos en Configuración
+let overrides = {}
+export const setColorOverrides = (next) => { overrides = next }
 export const registerKeys = (keys) => keys.forEach(colorFor)
 
 // Escala secuencial para el heatmap: un solo tono, del morado oscuro al lila claro

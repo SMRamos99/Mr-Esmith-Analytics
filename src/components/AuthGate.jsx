@@ -36,7 +36,7 @@ export default function AuthGate({ children }) {
       <img className="login-logo" src={logoCompleto} alt="Mr. Esmith, La Agency" />
       <form className="card" onSubmit={submit}>
         <h1>Perú City <span>Analytics</span></h1>
-        <p className="muted">Acceso interno de Ludiq</p>
+        <p className="muted">Acceso interno de Mr. Esmith</p>
         <label className="stack"><span>Correo</span><input className="text" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="stack"><span>Contraseña</span><input className="text" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="form-error" role="alert">{error}</p>}

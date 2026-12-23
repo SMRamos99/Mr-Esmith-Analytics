@@ -4,6 +4,7 @@ import { demoBackend } from './demo'
 import { addDays, bucketOf, bucketsBetween, isCompleteBucket, previousRange, todayLima, diffDays } from './dates'
 import { registerKeys } from './theme'
 import { SYSTEMS, TENANT_LABELS, systemLabel, tenantLabel } from '../config/systems'
+import { sortByOrder } from './settings'
 import { ALERTS } from '../config/alerts'
 import { twoProportionTest } from './stats'
 
@@ -81,7 +82,7 @@ const normSeries = (r) => ({
   bucket: day(r.bucket), events: num(r.events), users: num(r.users), sessions: num(r.sessions), flags: num(r.flags),
 })
 
-export async function fetchFilterOptions() {
+export async function fetchFilterOptions(settings) {
   const o = await be.options()
   // La base solo devuelve marcas y sistemas con filas; la configuración completa la lista
   // para que las tabs por marca existan aunque una tabla aún esté vacía.
@@ -89,9 +90,10 @@ export async function fetchFilterOptions() {
   const tenants = uniq(o.tenants, isDemo ? [] : Object.keys(TENANT_LABELS))
   const systems = uniq(o.systems, isDemo ? [] : SYSTEMS.map((s) => s.id))
   registerKeys([...systems, ...tenants])
+  // `hidden` solo quita la tab: sus datos siguen contando en el resumen y en los filtros
   return {
-    tenants: tenants.map((v) => ({ value: v, label: tenantLabel(v, isDemo) })),
-    systems: systems.map((v) => ({ value: v, label: systemLabel(v, isDemo) })),
+    tenants: sortByOrder(tenants, settings.order).map((v) => ({ value: v, label: tenantLabel(v, isDemo), hidden: !!settings.tenants[v]?.hidden })),
+    systems: systems.map((v) => ({ value: v, label: systemLabel(v, isDemo), hidden: !!settings.systems[v]?.hidden })),
   }
 }
 

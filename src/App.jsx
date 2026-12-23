@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import AuthGate from './components/AuthGate'
 import Alerts from './components/Alerts'
 import BrandTabs from './components/BrandTabs'
 import SystemTabs from './components/SystemTabs'
 import FilterBar from './components/FilterBar'
+import Settings from './components/Settings'
+import SettingsProvider from './components/SettingsProvider'
 import ReportBuilder from './components/ReportBuilder'
 import EventsTable from './components/EventsTable'
 import { SYSTEM_PROFILES, SystemKpis, SystemWidget } from './components/SystemPanels'
 import { WidgetView } from './components/widgets'
 import { profileOf, systemBelongsTo } from './config/systems'
 import { useFilterOptions, useFilters, useOverview, useSystemPanel } from './hooks/hooks'
+import { SettingsContext } from './lib/settings'
 import { isDemo, supabase } from './lib/supabase'
-import { DEFAULT_TITLES, exportEventsCsv, exportReportCsv, exportReportPdf } from './lib/export'
+import { DEFAULT_TITLES, exportEventsCsv, exportReportCsv } from './lib/export'
+import { exportReportPdf } from './lib/pdf'
 import logoCabeza from './assets/logo-cabeza.png'
 import logoMascota from './assets/logo-mascota.png'
 
@@ -20,6 +24,7 @@ const NAV = [
   { id: 'panel', label: 'Panel', icon: 'M4 13h6V4H4v9zm0 7h6v-5H4v5zm8 0h8V11h-8v9zm0-16v5h8V4h-8z' },
   { id: 'eventos', label: 'Eventos', icon: 'M4 6h16M4 12h16M4 18h10' },
   { id: 'reportes', label: 'Reportes', icon: 'M7 3h8l4 4v14H7V3zm8 0v4h4M10 12h6M10 16h6' },
+  { id: 'config', label: 'Configuración', icon: 'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4' },
 ]
 const PANEL_ITEMS = [
   { type: 'timeseries', cls: 'span-8' },
@@ -51,13 +56,16 @@ const TV_ITEMS = [
   { type: 'flags', cls: 'span-6' },
   { type: 'heatmap', cls: 'span-6' },
 ]
-// El panel exporta todo menos la comparación A/B (requiere elegir segmentos: se usa en Reportes)
-const PANEL_EXPORT = ['kpis', 'timeseries', 'newreturning', 'cost', 'tenants', 'systems', 'flags', 'retention', 'heatmap', 'table']
+// Widgets que se pueden ocultar en cada tab desde Configuración
+const SECTIONS = { all: ['kpis', ...PANEL_ITEMS.map((i) => i.type)], brand: ['kpis', ...BRAND_ITEMS.map((i) => i.type)] }
+// El panel exporta un resumen: sin la comparación A/B (se usa en Reportes) ni la lista de eventos (es el CSV)
+const PANEL_EXPORT = ['kpis', 'timeseries', 'newreturning', 'cost', 'tenants', 'systems', 'flags', 'heatmap', 'retention']
   .map((type) => ({ type, title: DEFAULT_TITLES[type] }))
 
 function Shell() {
   const { filters, update, replaceAll } = useFilters()
   const options = useFilterOptions()
+  const { settings } = useContext(SettingsContext)
   const a = useOverview(filters)
   const profile = filters.systems.length === 1 ? profileOf(filters.systems[0], isDemo) : null
   const sys = useSystemPanel(filters, profile)
@@ -118,7 +126,7 @@ function Shell() {
         const r = await exportEventsCsv(filters)
         notify(r.truncated ? `CSV con los primeros ${r.count.toLocaleString('es-PE')} de ${r.total.toLocaleString('es-PE')} eventos (tope de exportación)` : `CSV con ${r.count.toLocaleString('es-PE')} eventos`)
       } else {
-        await onExport('pdf', { title: 'Reporte Perú City', items: PANEL_EXPORT })
+        await onExport('pdf', { title: `Reporte · ${system?.label ?? brand?.label ?? 'Perú City'}`, items: PANEL_EXPORT })
       }
     } catch (e) { notify(e.message, true) }
     setBusy('')
@@ -129,13 +137,17 @@ function Shell() {
   const common = { filters, a, options: options.data, update }
   const brandList = options.data?.tenants ?? []
   const brand = filters.tenants.length === 1 ? brandList.find((t) => t.value === filters.tenants[0]) : null
-  const panelItems = brand ? BRAND_ITEMS : PANEL_ITEMS
+  // Secciones ocultas en Configuración, por tab (no afecta a los paneles por sistema)
+  const hiddenSections = settings.sections[brand?.value ?? 'all'] ?? []
+  const panelItems = (brand ? BRAND_ITEMS : PANEL_ITEMS).filter((i) => !hiddenSections.includes(i.type))
   // Un solo sistema con perfil -> panel propio de ese sistema (KPIs y gráficos distintos por sistema)
   const system = filters.systems.length === 1 ? (options.data?.systems ?? []).find((s) => s.value === filters.systems[0]) : null
   const profileDef = profile ? SYSTEM_PROFILES[profile] : null
   const brandSystems = brand ? (options.data?.systems ?? []).filter((s) => systemBelongsTo(s.value, brand.value, isDemo)) : []
   const heading = view === 'panel' && system ? system.label : view === 'panel' && brand ? brand.label : NAV.find((n) => n.id === view).label
+  const config = view === 'config'
   const subtitle = view === 'reportes' ? null
+    : config ? 'Nombres, colores, tabs, usuarios y alertas'
     : profileDef ? profileDef.description
       : brand ? `Analítica de ${brand.label} en Perú City` : null
 
@@ -160,7 +172,7 @@ function Shell() {
   return (
     <div className="shell">
       <nav className="side" aria-label="Navegación principal">
-        <div className="brand"><img className="brand-logo" src={logoMascota} alt="Mr. Esmith" /><img className="brand-head" src={logoCabeza} alt="Mr. Esmith" /><div><b>Perú City</b><small>Analytics · Ludiq</small></div></div>
+        <div className="brand"><img className="brand-logo" src={logoMascota} alt="Mr. Esmith" /><img className="brand-head" src={logoCabeza} alt="Mr. Esmith" /><div><b>Perú City</b><small>Analytics · Mr. Esmith</small></div></div>
         <ul>
           {NAV.map((n) => (
             <li key={n.id}>
@@ -189,24 +201,24 @@ function Shell() {
             <h1>{heading}</h1>
             <p>{subtitle ?? 'Analítica de flags y eventos de los scripts de Perú City'}</p>
           </div>
-          {view !== 'reportes' && (
+          {view !== 'reportes' && !config && (
             <div className="top-actions">
               <button type="button" className="btn" disabled={!!busy} onClick={() => run('csv')}>{busy === 'csv' ? 'Exportando…' : 'Exportar CSV'}</button>
               <button type="button" className="btn primary" disabled={!!busy || !a.data} onClick={() => run('pdf')}>{busy === 'pdf' ? 'Generando…' : 'Exportar PDF'}</button>
             </div>
           )}
         </header>
-        <Alerts tick={alertTick} />
-        {view !== 'reportes' && brandList.length > 0 && <BrandTabs filters={filters} update={update} tenants={brandList} />}
+        {!config && <Alerts tick={alertTick} />}
+        {view !== 'reportes' && !config && brandList.length > 0 && <BrandTabs filters={filters} update={update} tenants={brandList} />}
         {view === 'panel' && brandSystems.length > 1 && <SystemTabs filters={filters} update={update} systems={brandSystems} />}
-        <FilterBar filters={filters} update={update} replaceAll={replaceAll} options={options} notify={notify} />
+        {!config && <FilterBar filters={filters} update={update} replaceAll={replaceAll} options={options} notify={notify} />}
 
         <main>
           <AnimatePresence mode="wait">
             <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               {view === 'panel' && !profileDef && (
                 <div className="grid">
-                  <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>
+                  {!hiddenSections.includes('kpis') && <div className="span-12"><WidgetView type="kpis" title="Indicadores clave" a={a} /></div>}
                   {panelItems.map((i) => <WidgetView key={i.type} type={i.type} className={i.cls} {...common} />)}
                 </div>
               )}
@@ -218,6 +230,7 @@ function Shell() {
                     : <SystemWidget key={i.type} type={i.type} className={i.cls} profile={profile} p={sys} filters={filters} />)}
                 </div>
               )}
+              {config && <Settings options={options.data} sections={SECTIONS} notify={notify} />}
               {view === 'eventos' && <EventsTable title="Eventos" filters={filters} pageSize={25} />}
               {view === 'reportes' && (
                 <ReportBuilder filters={filters} a={a} options={options.data} onApplyQuery={replaceAll} onExport={onExport} notify={notify} />
@@ -239,5 +252,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <AuthGate><Shell /></AuthGate>
+  return <AuthGate><SettingsProvider><Shell /></SettingsProvider></AuthGate>
 }

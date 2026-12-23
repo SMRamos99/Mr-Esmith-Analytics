@@ -16,7 +16,7 @@ export default function BrandTabs({ filters, update, tenants }) {
       <button type="button" role="tab" aria-selected={active === 'all'} className={active === 'all' ? 'on' : ''} onClick={() => go('all')}>
         Resumen
       </button>
-      {tenants.map((t) => (
+      {tenants.filter((t) => !t.hidden || t.value === active).map((t) => (
         <button key={t.value} type="button" role="tab" aria-selected={active === t.value} className={active === t.value ? 'on' : ''} onClick={() => go(t.value)}>
           <i className="dot" style={{ background: colorFor(t.value) }} aria-hidden="true" />
           {t.label}

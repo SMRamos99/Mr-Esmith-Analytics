@@ -1,6 +1,6 @@
 # Perú City · Analytics
 
-Dashboard interno de Ludiq para analizar los eventos (flags) que los scripts del juego de Roblox "Perú City" envían a Supabase. Multitenant y multisistema; preparado para una futura vista limitada por cliente.
+Dashboard interno de Mr. Esmith para analizar los eventos (flags) que los scripts del juego de Roblox "Perú City" envían a Supabase. Multitenant y multisistema; preparado para una futura vista limitada por cliente.
 
 Stack: Vite + React (JS), supabase-js, Recharts, framer-motion, jspdf + jspdf-autotable.
 
@@ -93,7 +93,7 @@ antenas y fallas), agrega `profile: '<nombre>'` a su entrada, una función `anal
 - Exportar CSV (eventos filtrados, tope de 50 000 filas) y PDF.
 - Constructor de reportes: elige widgets, reordénalos (arrastrando o con flechas), ponles título, guarda y exporta a PDF/CSV. Los reportes se guardan en `localStorage` mediante `src/lib/storage.js`; para pasar a una tabla de Supabase basta con reemplazar ese objeto (misma interfaz async).
 
-En el PDF los gráficos principales (tiempo, nuevos vs recurrentes, costo, sistemas, clientes y heatmap) van como imagen; el resto, como tablas. Si exportas un reporte, los widgets deben estar visibles en la vista previa para capturarse como imagen.
+El PDF es un resumen (`src/lib/pdf.js`): cifras con su variación, promedios y récords, gráficos dibujados en el propio documento, distribuciones, retención y, si hay un solo sistema elegido, sus indicadores y desgloses. No incluye la lista de eventos: para eso está el CSV.
 
 ### Análisis para decidir sobre flags
 - **Costo de premios:** total, premio promedio por giro, promedio diario y proyección mensual (ritmo diario × días del mes). Solo cuenta sistemas con `valueIsCost: true` en `systems.js`.
@@ -123,3 +123,12 @@ src/components/         layout, filtros, KPIs, gráficos, tabla, constructor de 
 sql/                    scripts para revisar y aplicar a mano
 scripts/gen-view.mjs    genera la vista SQL desde la config
 ```
+
+## Configuración (nombres, colores, tabs, usuarios, alertas)
+
+Página **Configuración** del menú. Solo los **admin** la editan; los lectores ven "Mi cuenta". Para activarla en Supabase, una sola vez:
+
+1. En `sql/08_configuracion.sql` cambia `TU_CORREO` por tu correo y ejecútalo en el SQL Editor. Crea la tabla `dashboard_settings` y te hace admin. Cierra sesión y vuelve a entrar.
+2. Supabase -> Edge Functions -> Deploy a new function -> Via Editor. Nómbrala `admin-users`, pega `supabase/functions/admin-users/index.ts` y despliega. Es la que crea usuarios y cambia roles (usa la clave secreta del servidor, que nunca va en la web). Si el panel muestra un error 401 de JWT, desactiva "Verify JWT with legacy secret" en la función: ella misma valida la sesión.
+
+Ocultar el tab de un cliente o sistema no borra ni excluye sus datos. En modo demo todo se guarda en el navegador y los usuarios son ficticios.

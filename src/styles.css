@@ -365,3 +365,22 @@ tr.total td { border-top: 1px solid var(--line); color: var(--muted); }
 .cal-grid button.in { background: rgba(139, 251, 2, 0.18); }
 .cal-grid button.edge { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .cal-hint { margin: 8px 2px 0; font-size: 12px; }
+
+/* ── Configuración ── */
+.settings { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.set-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.set-bar .segmented { max-width: 100%; overflow-x: auto; }
+.set-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.set-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.set-row .stack { flex: 0 1 260px; }
+.set-row .check, .set-row .link { padding-bottom: 9px; }
+.set-list { display: grid; gap: 14px; }
+.set-order { display: flex; gap: 4px; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.color { width: 56px; height: 40px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.select { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--text); color-scheme: dark; }
+.set-sections { margin-top: 12px; }
+.set-sections summary { cursor: pointer; font-size: 13px; }
+.set-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 10px; }
+.settings .verdict { margin: 0; }

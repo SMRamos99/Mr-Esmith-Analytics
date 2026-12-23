@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { SettingsContext } from '../lib/settings'
 import { parseFilters, serializeFilters } from '../lib/filters'
 import { resolveRange } from '../lib/dates'
 import { fetchFilterOptions, fetchOverview, fetchSystemPanel } from '../lib/queries'
@@ -58,18 +59,21 @@ export function useAsync(fn, key) {
 }
 
 export function useOverview(filters) {
-  const key = JSON.stringify([filters.from, filters.to, filters.tenants, filters.systems, filters.g])
+  const { version } = useContext(SettingsContext)
+  const key = JSON.stringify([version, filters.from, filters.to, filters.tenants, filters.systems, filters.g])
   return useAsync(() => fetchOverview(filters), key)
 }
 
 /** Panel propio del sistema filtrado (`profile` null = panel genérico, no consulta nada). */
 export function useSystemPanel(filters, profile) {
-  const key = JSON.stringify([profile, filters.from, filters.to, filters.tenants, filters.systems, filters.g])
+  const { version } = useContext(SettingsContext)
+  const key = JSON.stringify([version, profile, filters.from, filters.to, filters.tenants, filters.systems, filters.g])
   return useAsync(() => (profile ? fetchSystemPanel(filters, profile) : Promise.resolve(null)), key)
 }
 
 export function useFilterOptions() {
-  return useAsync(fetchFilterOptions, 'options')
+  const { settings, version } = useContext(SettingsContext)
+  return useAsync(() => fetchFilterOptions(settings), `options|${version}`)
 }
 
 /** Anotaciones guardadas; se actualiza en todos los widgets cuando alguna cambia. */

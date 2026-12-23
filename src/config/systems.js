@@ -148,12 +148,14 @@ export const DEMO_TENANT_LABELS = {
   demo_bebidas: 'Bebidas Demo',
 }
 
-export const systemLabel = (id, demo = false) => {
-  const list = demo ? DEMO_SYSTEMS : SYSTEMS
-  return list.find((s) => s.id === id)?.label ?? id
-}
-export const tenantLabel = (id, demo = false) =>
-  (demo ? DEMO_TENANT_LABELS : TENANT_LABELS)[id] ?? id
+// Nombres cambiados desde Configuración (ver lib/settings.js)
+let overrides = { tenants: {}, systems: {} }
+export const setLabelOverrides = (next) => { overrides = next }
+
+export const defaultSystemLabel = (id, demo = false) => (demo ? DEMO_SYSTEMS : SYSTEMS).find((s) => s.id === id)?.label ?? id
+export const defaultTenantLabel = (id, demo = false) => (demo ? DEMO_TENANT_LABELS : TENANT_LABELS)[id] ?? id
+export const systemLabel = (id, demo = false) => overrides.systems[id]?.label?.trim() || defaultSystemLabel(id, demo)
+export const tenantLabel = (id, demo = false) => overrides.tenants[id]?.label?.trim() || defaultTenantLabel(id, demo)
 
 /** Perfil de panel de un sistema ('ruleta' | 'racha' | 'trabajo') o null si usa el panel genérico. */
 export const profileOf = (id, demo = false) =>

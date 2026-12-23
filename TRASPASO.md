@@ -4,7 +4,7 @@ Documento para retomar el trabajo en otra PC o en un chat nuevo de Claude sin pe
 Estado al **2026-12-07**. Léelo junto con `README.md`, `CLAUDE.md` y `PROTOCOLO_ACTUALIZACION.md`.
 
 ## Qué es
-Dashboard interno de Ludiq (Vite + React + Recharts + framer-motion + jspdf) para analizar los eventos
+Dashboard interno de Mr. Esmith (Vite + React + Recharts + framer-motion + jspdf) para analizar los eventos
 (flags) que los scripts del juego de Roblox "Perú City" mandan a Supabase. Multitenant y multisistema.
 Hoy solo uso interno; la vista limitada por cliente está **preparada pero no construida**.
 
@@ -95,7 +95,7 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
   `sql/06_paneles_sistema.sql`, que lee las tablas base y respeta RLS). Cada sistema declara su `profile` en
   `systems.js`. **Hay que aplicar `sql/06` (y re-ejecutar `sql/03`, cambió `analytics_cost`) en Supabase**; sin
   eso el panel de un sistema muestra el aviso "Falta aplicar sql/06...". En modo demo hay tres sistemas
-  simulados con estos perfiles. El PDF/CSV del Panel sigue exportando los widgets genéricos.
+  simulados con estos perfiles. El CSV del Panel exporta los widgets genéricos; el PDF además usa el panel del sistema.
 - Panel de Popeyes (2026-12-17): perfiles `popeyes_trabajo` y `popeyes_codigos` (`sql/07`, **pendiente de aplicar**;
   sin él el panel muestra "Falta aplicar sql/07..."). `premio_soles` de Popeyes cuenta como costo (decisión del
   usuario: todo "soles" entregado es premio dentro del juego, igual que la ruleta de Entel). Un turno = fila de
@@ -112,7 +112,7 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
   filtrar), ranking de flags, heatmap día x hora, retención por cohortes (D1/3/7/14/30), comparación A/B con
   prueba z sobre retención a 1 día, tabla de eventos paginada en el servidor.
 - Alertas (`src/config/alerts.js`): script sin eventos más de 12 h; cliente que ayer cayó más de 40%.
-- Modo TV (`?tv=1`), exportar CSV/PDF (gráficos como imagen), constructor de reportes con widgets arrastrables.
+- Modo TV (`?tv=1`), exportar CSV y PDF (resumen con gráficos vectoriales), constructor de reportes con widgets arrastrables.
 - Reportes, vistas y anotaciones se guardan en `localStorage` (`src/lib/storage.js`, interfaz async lista
   para cambiar a una tabla de Supabase). **No se comparten entre personas ni navegadores.**
 - Agregar un sistema nuevo: entrada en `SYSTEMS` (`src/config/systems.js`) -> `npm run gen:sql` -> aplicar
@@ -123,7 +123,7 @@ El dashboard mostró `permission denied for table entel_ruleta_giros`: alguien r
 ## Decisiones tomadas y por qué
 - Agregación en el servidor con RPC `SECURITY INVOKER` para no traer filas al cliente y respetar RLS.
 - Login en modo real porque las RPC solo las ejecuta `authenticated` (la anon key es pública).
-- Los PDFs usan JPEG para las imágenes de gráficos (con PNG pesaban ~10 MB).
+- El PDF no captura la pantalla: `src/lib/pdf.js` dibuja todo con jsPDF (pesa ~160 KB).
 - `vite.config.js` separa `recharts` y `framer-motion` en chunks para evitar el aviso de tamaño.
 
 ## Deploy (plan dado, no confirmado como hecho)

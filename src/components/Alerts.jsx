@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { SettingsContext } from '../lib/settings'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAsync } from '../hooks/hooks'
 import { fetchAlerts } from '../lib/queries'
 
 /** Alertas globales: se recalculan al cargar y cada 5 minutos; se pueden descartar por sesión. */
 export default function Alerts({ tick }) {
-  const a = useAsync(fetchAlerts, `alerts|${tick}`)
+  const { version } = useContext(SettingsContext)
+  const a = useAsync(fetchAlerts, `alerts|${version}|${tick}`)
   const [hidden, setHidden] = useState(() => new Set())
   const list = (a.data ?? []).filter((x) => !hidden.has(x.id))
   if (!list.length) return null

@@ -14,7 +14,7 @@ export default function SystemTabs({ filters, update, systems }) {
       <button type="button" role="tab" aria-selected={active === 'all'} className={active === 'all' ? 'on' : ''} onClick={() => go('all')}>
         Todos
       </button>
-      {systems.map((s) => (
+      {systems.filter((s) => !s.hidden || s.value === active).map((s) => (
         <button key={s.value} type="button" role="tab" aria-selected={active === s.value} className={active === s.value ? 'on' : ''} onClick={() => go(s.value)}>
           {s.label}
         </button>

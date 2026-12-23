@@ -1,6 +1,6 @@
 import { PRESETS } from './dates'
 
-export const VIEWS = ['panel', 'eventos', 'reportes']
+export const VIEWS = ['panel', 'eventos', 'reportes', 'config']
 export const DEFAULTS = { preset: '30d', from: '', to: '', tenants: [], systems: [], g: 'day', view: 'panel', tv: false }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/

@@ -19,7 +19,7 @@ const ratio = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 }
 const pct = (part, whole) => (whole ? (part / whole) * 100 : 0)
 const sumBy = (rows, key) => rows.reduce((s, r) => s + r[key], 0)
 /** 156 -> "2 min 36 s" · 42 -> "42 s" */
-const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`)
+export const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`)
 
 /* ───────── Definición de cada perfil: KPIs y distribución del panel ───────── */
 const KPI_COLORS = ['#5fae00', '#9d5ce8', '#0f9fb5', '#e06c1f']
@@ -203,7 +203,7 @@ function Columns({ rows, name, color = PALETTE[0], height = 200, fmt }) {
   )
 }
 
-const fillBuckets = (rows, labels, valueKey = 'n', bucketKey = 'bucket') =>
+export const fillBuckets = (rows, labels, valueKey = 'n', bucketKey = 'bucket') =>
   labels.map((label, i) => ({ label, value: rows.find((r) => r[bucketKey] === i + 1)?.[valueKey] ?? 0 }))
 
 /* ───────── KPIs ───────── */
@@ -242,7 +242,7 @@ export function SystemKpis({ profile, p }) {
 }
 
 /* ───────── Actividad en el tiempo (propia de cada sistema) ───────── */
-const SERIES = {
+export const SERIES = {
   ruleta: {
     title: 'Giros en el tiempo', subtitle: 'Giros y jugadores únicos por periodo',
     area: { key: 'spins', name: 'Giros' }, line: { key: 'players', name: 'Jugadores únicos' },
@@ -443,11 +443,11 @@ function FunnelCard({ p, className }) {
 }
 
 /* ───────── Trabajo ───────── */
-const FAULT_LABEL = { Electrical: 'Eléctrica', Panels: 'Paneles' }
+export const FAULT_LABEL = { Electrical: 'Eléctrica', Panels: 'Paneles' }
 const FAULT_COLOR = { Electrical: PALETTE[1], Panels: PALETTE[2] }
-const EXIT_LABEL = { desconexion: 'Desconexión', cambio_rol: 'Cambio de rol' }
-const REPAIR_LABELS = ['≤30 s', '31-60 s', '1-2 min', '2-3 min', '3-5 min', '>5 min']
-const SHIFT_LABELS = ['≤1 min', '1-3 min', '3-5 min', '5-10 min', '10-30 min', '>30 min']
+export const EXIT_LABEL = { desconexion: 'Desconexión', cambio_rol: 'Cambio de rol' }
+export const REPAIR_LABELS = ['≤30 s', '31-60 s', '1-2 min', '2-3 min', '3-5 min', '>5 min']
+export const SHIFT_LABELS = ['≤1 min', '1-3 min', '3-5 min', '5-10 min', '10-30 min', '>30 min']
 
 function FaultsCard({ p, className }) {
   return (
@@ -468,7 +468,7 @@ function FaultsCard({ p, className }) {
   )
 }
 
-const antennaName = (a) => a.replace(/^Model5GAntena_/, 'Antena ')
+export const antennaName = (a) => a.replace(/^Model5GAntena_/, 'Antena ')
 
 function AntennasCard({ p, className }) {
   return (
@@ -588,9 +588,9 @@ function ExitsCard({ p, className }) {
 }
 
 /* ───────── Popeyes ───────── */
-const ROLE_LABEL = { cocinero: 'Cocinero', repartidor: 'Repartidor' }
+export const ROLE_LABEL = { cocinero: 'Cocinero', repartidor: 'Repartidor' }
 const ROLE_COLOR = { cocinero: ACCENT, repartidor: PALETTE[0] }
-const ORDER_LABELS = ['Ninguno', '1', '2', '3', '4', '5 o más']
+export const ORDER_LABELS = ['Ninguno', '1', '2', '3', '4', '5 o más']
 
 /** Dona con leyenda: `rows` = [{ key, label, value, color }]. */
 function DonutList({ rows, name }) {
@@ -675,7 +675,7 @@ function StoresCard({ p, className }) {
   )
 }
 
-const destinationName = (d) => d.replace(/^Door_/, 'Puerta ')
+export const destinationName = (d) => d.replace(/^Door_/, 'Puerta ')
 
 function DestinationsCard({ p, className }) {
   return (
@@ -731,7 +731,7 @@ function OrdersShiftCard({ p, className }) {
   )
 }
 
-const CODE_LABEL = { web: 'WEB', salon: 'SALÓN' }
+export const CODE_LABEL = { web: 'WEB', salon: 'SALÓN' }
 
 function CodeTypeCard({ p, className }) {
   return (

@@ -84,7 +84,9 @@ antenas y fallas), agrega `profile: '<nombre>'` a su entrada, una función `anal
   - **Trabajo Popeyes**: trabajadores (cocineros y repartidores), turnos (de `popeyes_minijuego_sesiones`), pedidos cocinados, entregas, rutas completadas, pedidos por turno, duración del turno y costo; comparativo por rol, combos más pedidos, pedidos por tienda, destinos del reparto, rutas completadas vs sin completar, pedidos por turno y duración de turnos.
   - **Códigos Popeyes**: códigos entregados (WEB vs SALÓN), mix de salón, jugadores del minijuego y conversión a código (jugadores del periodo que recibieron su código en el mismo rango).
   - Se mantienen los gráficos que aplican a todos (nuevos vs recurrentes, heatmap, retención, tabla de eventos). Los sistemas sin `profile` (o varios a la vez) usan el panel genérico.
-- Filtros globales (fechas con presets, clientes, sistemas, granularidad) reflejados en la URL: comparte el enlace.
+- Filtros globales (fechas con presets o **Elegir días** en un calendario, clientes, sistemas, granularidad) reflejados en la URL: comparte el enlace.
+- Los gráficos en el tiempo arrancan en el primer día con datos de las marcas y sistemas elegidos, aunque el rango empiece antes.
+- **Línea de promedio** en los gráficos de actividad (cursor encima para ver el valor). Solo promedia periodos completos: no cuenta hoy ni semanas o meses cortados.
 - KPIs con contador animado y variación vs. el periodo anterior de igual duración.
 - Gráficos: eventos en el tiempo, por sistema, por cliente, ranking de flags, heatmap día × hora (hora de Perú).
 - Tabla de eventos con orden, búsqueda y paginación en el servidor.

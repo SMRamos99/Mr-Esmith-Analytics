@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import { AnimatedNumber, Card } from './ui'
 import { EmptyState, ErrorState, Skeleton } from './States'
 import { Delta, Sparkline } from './Kpis'
+import { useAverage } from './Average'
 import { diffDays } from '../lib/dates'
 import { ACCENT, CHART, PALETTE } from '../lib/theme'
 import { formatBucket, formatCompact, formatNumber, formatPct } from '../lib/format'
@@ -267,6 +268,11 @@ const SERIES = {
 function SeriesCard({ profile, p, filters, className }) {
   const cfg = SERIES[profile]
   const g = filters.g
+  // La serie de jugadores cuenta únicos por periodo: sumarla no daría el total de jugadores
+  const average = useAverage([
+    { ...cfg.area, color: ACCENT },
+    { ...cfg.line, color: PALETTE[0], additive: cfg.line.key !== 'players' },
+  ], g)
   return (
     <PanelCard title={cfg.title} subtitle={cfg.subtitle} p={p} profile={profile} className={className} h={280}>
       {(d) => (
@@ -274,6 +280,7 @@ function SeriesCard({ profile, p, filters, className }) {
           <ul className="legend">
             <li><i style={{ background: ACCENT }} />{cfg.area.name}</li>
             <li><i style={{ background: PALETTE[0] }} />{cfg.line.name}</li>
+            {average.available(d.series) && <li title="Pasa el cursor sobre la línea para ver el valor"><i className="avg" />Promedio</li>}
           </ul>
           <div className="chart" role="img" aria-label={cfg.title}>
             <ResponsiveContainer width="100%" height={280}>
@@ -287,11 +294,13 @@ function SeriesCard({ profile, p, filters, className }) {
                 <CartesianGrid stroke={CHART.grid} vertical={false} />
                 <XAxis dataKey="bucket" tickFormatter={(b) => formatBucket(b, g)} minTickGap={28} {...axis} />
                 <YAxis allowDecimals={false} tickFormatter={formatCompact} width={48} {...axis} />
-                <Tooltip content={<Tip g={g} />} cursor={{ stroke: CHART.axis, strokeDasharray: '3 3' }} />
+                <Tooltip content={<Tip g={g} />} cursor={{ stroke: CHART.axis, strokeDasharray: '3 3' }} wrapperStyle={average.hideTooltip} />
                 <Area type="monotone" dataKey={cfg.area.key} name={cfg.area.name} stroke={ACCENT} strokeWidth={2} fill={`url(#gSys-${profile})`} animationDuration={900} />
                 <Line type="monotone" dataKey={cfg.line.key} name={cfg.line.name} stroke={PALETTE[0]} strokeWidth={2} dot={d.series.length < 3} animationDuration={900} />
+                {average.lines(d.series)}
               </ComposedChart>
             </ResponsiveContainer>
+            {average.tip(d.series)}
           </div>
         </>
       )}
@@ -307,7 +316,7 @@ function CostCard({ profile, p, filters, className }) {
     <PanelCard title="Costo de premios" subtitle="Soles entregados en premios por este sistema" p={p} profile={profile} className={className} h={300}>
       {(d) => {
         const k = d.kpis
-        const days = diffDays(filters.from, filters.to) + 1
+        const days = diffDays(d.chartFrom, filters.to) + 1
         const [y, m] = filters.to.split('-').map(Number)
         const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
         const daily = k.cost / days

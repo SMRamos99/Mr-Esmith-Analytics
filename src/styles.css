@@ -341,3 +341,21 @@ tr.total td { border-top: 1px solid var(--line); color: var(--muted); }
 .role-block h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; }
 .role-block h4 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
 .role-block .stats { margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chart { position: relative; }
+.legend i.avg { background: none; border-top: 2px dotted #c9d2e3; border-radius: 0; height: 0; width: 14px; margin-bottom: 3px; }
+.avg-line { cursor: help; }
+.avg-tip { position: absolute; z-index: 5; pointer-events: none; white-space: nowrap; }
+.avg-tip em { color: var(--muted); font-style: normal; }
+.popover.cal { width: 272px; max-height: none; padding: 10px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-head strong { display: inline-block; }
+.cal-head strong::first-letter { text-transform: uppercase; }
+.cal-head .icon:disabled { opacity: 0.35; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+.cal-dow { color: var(--muted); font-size: 11px; padding: 2px 0; }
+.cal-grid button { border: 0; background: none; color: var(--text); height: 32px; font-family: var(--mono); font-size: 12.5px; }
+.cal-grid button:hover:not(:disabled) { background: #2a3654; }
+.cal-grid button:disabled { color: var(--muted); opacity: 0.35; }
+.cal-grid button.in { background: rgba(255, 122, 89, 0.22); }
+.cal-grid button.edge { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.cal-hint { margin: 8px 2px 0; font-size: 12px; }

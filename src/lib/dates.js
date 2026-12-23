@@ -38,12 +38,18 @@ export function bucketsBetween(from, to, g) {
   return out
 }
 
+/** ¿El periodo entra entero en el rango y ya terminó? (hoy todavía está en curso) */
+export function isCompleteBucket(b, g, from, to, today = todayLima()) {
+  const end = addDays(nextBucket(b, g), -1)
+  return b >= from && end <= to && end < today
+}
+
 export const PRESETS = [
   { id: 'today', label: 'Hoy' },
   { id: '7d', label: '7 días' },
   { id: '30d', label: '30 días' },
   { id: 'month', label: 'Mes actual' },
-  { id: 'custom', label: 'Personalizado' },
+  { id: 'custom', label: 'Elegir días' },
 ]
 
 export function resolveRange({ preset, from, to }) {

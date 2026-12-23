@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MultiSelect, Segmented } from './ui'
+import DateRange from './DateRange'
 import { PRESETS, todayLima } from '../lib/dates'
 import { colorFor } from '../lib/theme'
 import { DEFAULTS, filtersOnly } from '../lib/filters'
@@ -78,6 +79,7 @@ export default function FilterBar({ filters, update, replaceAll, options, notify
   const opts = options.data
   const withColor = (list) => (list ?? []).map((o) => ({ ...o, color: colorFor(o.value) }))
   const today = todayLima()
+  const [picking, setPicking] = useState(false)
   const isDefault =
     filters.preset === RESET.preset && filters.g === RESET.g && !filters.tenants.length && !filters.systems.length
   return (
@@ -86,21 +88,16 @@ export default function FilterBar({ filters, update, replaceAll, options, notify
         label="Rango de fechas"
         options={PRESETS}
         value={filters.preset}
-        onChange={(preset) =>
+        onChange={(preset) => {
           update(preset === 'custom' ? { preset, from: filters.from, to: filters.to } : { preset })
-        }
+          setPicking(preset === 'custom')
+        }}
       />
       {filters.preset === 'custom' && (
-        <div className="dates">
-          <label>
-            <span>Desde</span>
-            <input type="date" max={today} value={filters.from} onChange={(e) => update({ preset: 'custom', from: e.target.value, to: filters.to })} />
-          </label>
-          <label>
-            <span>Hasta</span>
-            <input type="date" max={today} value={filters.to} min={filters.from} onChange={(e) => update({ preset: 'custom', from: filters.from, to: e.target.value })} />
-          </label>
-        </div>
+        <DateRange
+          from={filters.from} to={filters.to} max={today} open={picking} setOpen={setPicking}
+          onPick={(from, to) => update({ preset: 'custom', from, to })}
+        />
       )}
       <MultiSelect label="Clientes" allLabel="Todos" options={withColor(opts?.tenants)} value={filters.tenants} onChange={(tenants) => update({ tenants })} />
       <MultiSelect label="Sistemas" allLabel="Todos" options={withColor(opts?.systems)} value={filters.systems} onChange={(systems) => update({ systems })} />

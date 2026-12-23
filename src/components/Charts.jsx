@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { Card } from './ui'
 import { Async } from './States'
 import { AnnotateButton, NoteList } from './Annotations'
+import { useAverage } from './Average'
 import { useNotes } from '../hooks/hooks'
 import { visibleNotes } from '../lib/annotations'
 import { bucketOf } from '../lib/dates'
@@ -28,6 +29,10 @@ const axis = { stroke: CHART.axis, fontSize: 11, tickLine: false, axisLine: fals
 
 export function TimeChart({ title, filters, a, className, update }) {
   const g = filters.g
+  const average = useAverage([
+    { key: 'events', name: 'Eventos', color: ACCENT },
+    { key: 'users', name: 'Usuarios únicos', color: PALETTE[0], additive: false },
+  ], g)
   const notes = visibleNotes(useNotes(), filters.from, filters.to)
   // varias notas pueden caer en el mismo periodo: una sola línea con todos sus números
   const marks = new Map()
@@ -45,6 +50,7 @@ export function TimeChart({ title, filters, a, className, update }) {
               <li><i style={{ background: ACCENT }} />Eventos</li>
               <li><i style={{ background: PALETTE[0] }} />Usuarios únicos</li>
               <li><i className="dash" />Eventos del periodo anterior</li>
+              {average.available(d.series) && <li title="Pasa el cursor sobre la línea para ver el valor"><i className="avg" />Promedio</li>}
               {notes.length > 0 && <li><i className="mark" />Anotaciones</li>}
             </ul>
             <div className="chart" role="img" aria-label="Gráfico de eventos y usuarios únicos en el tiempo">
@@ -59,7 +65,7 @@ export function TimeChart({ title, filters, a, className, update }) {
                   <CartesianGrid stroke={CHART.grid} vertical={false} />
                   <XAxis dataKey="bucket" tickFormatter={(b) => formatBucket(b, g)} minTickGap={28} {...axis} />
                   <YAxis tickFormatter={formatCompact} width={48} {...axis} />
-                  <Tooltip content={<ChartTooltip g={g} />} cursor={{ stroke: CHART.axis, strokeDasharray: '3 3' }} />
+                  <Tooltip content={<ChartTooltip g={g} />} cursor={{ stroke: CHART.axis, strokeDasharray: '3 3' }} wrapperStyle={average.hideTooltip} />
                   {[...marks].map(([b, nums]) => (
                     <ReferenceLine key={b} x={b} stroke="#ffd166" strokeDasharray="3 3" strokeOpacity={0.85}
                       label={{ value: nums.join(','), position: 'top', fill: '#ffd166', fontSize: 11, fontWeight: 700 }} />
@@ -67,8 +73,10 @@ export function TimeChart({ title, filters, a, className, update }) {
                   <Area type="monotone" dataKey="events" name="Eventos" stroke={ACCENT} strokeWidth={2} fill="url(#gEv)" animationDuration={900} />
                   <Line type="monotone" dataKey="users" name="Usuarios únicos" stroke={PALETTE[0]} strokeWidth={2} dot={false} animationDuration={900} />
                   <Line type="monotone" dataKey="prevEvents" name="Periodo anterior" stroke="#c9d2e3" strokeOpacity={0.75} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls animationDuration={900} />
+                  {average.lines(d.series)}
                 </ComposedChart>
               </ResponsiveContainer>
+              {average.tip(d.series)}
             </div>
             <NoteList notes={notes} editable={!!update} />
           </>

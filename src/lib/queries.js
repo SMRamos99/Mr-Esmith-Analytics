@@ -1,7 +1,7 @@
 // Capa de consultas. Misma interfaz para Supabase (RPC) y para el modo demo.
 import { supabase, isDemo } from './supabase'
 import { demoBackend } from './demo'
-import { addDays, bucketsBetween, previousRange, todayLima, diffDays } from './dates'
+import { addDays, bucketOf, bucketsBetween, isCompleteBucket, previousRange, todayLima, diffDays } from './dates'
 import { registerKeys } from './theme'
 import { SYSTEMS, TENANT_LABELS, systemLabel, tenantLabel } from '../config/systems'
 import { ALERTS } from '../config/alerts'
@@ -95,11 +95,23 @@ export async function fetchFilterOptions() {
   }
 }
 
+/** Primer día con eventos para las marcas y sistemas elegidos (null si no hay ninguno). */
+async function fetchFirstDay({ to, tenants, systems }) {
+  const res = await be.events(
+    { from: '2020-01-01', to, tenants, systems },
+    { search: '', sort: 'ts', dir: 'asc', limit: 1, offset: 0 },
+  )
+  return res.rows[0] ? day(res.rows[0].day) : null
+}
+
+/** Los gráficos en el tiempo arrancan en el primer día con datos si el rango empieza antes. */
+const chartStart = (first, f) => (first && first > f.from && first <= f.to ? first : f.from)
+
 /** Todo lo que necesitan KPIs y gráficos, en paralelo. */
 export async function fetchOverview(f) {
   const prev = previousRange(f)
   const prevF = { ...f, ...prev }
-  const [cur, prv, series, prevSeries, bySystem, byTenant, flags, heat, costRows, nr] = await Promise.all([
+  const [cur, prv, series, prevSeries, bySystem, byTenant, flags, heat, costRows, nr, first] = await Promise.all([
     be.kpis(f),
     be.kpis(prevF),
     be.series(f, f.g),
@@ -110,17 +122,29 @@ export async function fetchOverview(f) {
     be.heatmap(f),
     be.cost(f, f.g),
     be.newReturning(f, f.g),
+    fetchFirstDay(f),
   ])
   const byBucket = new Map(series.map((s) => [day(s.bucket), normSeries(s)]))
   const prevBucket = new Map(prevSeries.map((s) => [day(s.bucket), normSeries(s)]))
   const prevBuckets = bucketsBetween(prev.from, prev.to, f.g)
   const empty = (b) => ({ bucket: b, events: 0, users: 0, sessions: 0, flags: 0 })
 
-  const buckets = bucketsBetween(f.from, f.to, f.g)
-  const merged = buckets.map((b, i) => ({
-    ...(byBucket.get(b) ?? empty(b)),
-    prevEvents: i < prevBuckets.length ? (prevBucket.get(prevBuckets[i]) ?? empty(prevBuckets[i])).events : null,
-  }))
+  // El periodo anterior se alinea por posición sobre el rango completo, antes de recortar el inicio
+  const start = chartStart(first, f)
+  const startBucket = bucketOf(start, f.g)
+  const firstBucket = first ? bucketOf(first, f.g) : null
+  const merged = bucketsBetween(f.from, f.to, f.g)
+    .map((b, i) => {
+      const pb = prevBuckets[i]
+      const hasPrev = pb != null && !(firstBucket && pb < firstBucket)
+      return {
+        ...(byBucket.get(b) ?? empty(b)),
+        prevEvents: hasPrev ? (prevBucket.get(pb) ?? empty(pb)).events : null,
+        complete: isCompleteBucket(b, f.g, start, f.to),
+      }
+    })
+    .filter((s) => s.bucket >= startBucket)
+  const buckets = merged.map((s) => s.bucket)
 
   // costo
   const costByBucket = new Map()
@@ -135,7 +159,7 @@ export async function fetchOverview(f) {
   }
   const total = [...costByTenant.values()].reduce((s, t) => s + t.cost, 0)
   const spins = [...costByTenant.values()].reduce((s, t) => s + t.events, 0)
-  const days = diffDays(f.from, f.to) + 1
+  const days = diffDays(start, f.to) + 1
   const [y, m] = f.to.split('-').map(Number)
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
 
@@ -169,19 +193,27 @@ export async function fetchOverview(f) {
 /** Panel propio de un sistema (periodo actual y anterior, para ver la variación de cada KPI). */
 export async function fetchSystemPanel(f, profile) {
   const prevF = { ...f, ...previousRange(f) }
-  const [cur, prv] = await Promise.all([be.systemPanel(f, profile, f.g), be.systemPanel(prevF, profile, f.g)])
-  return { profile, current: normPanel(profile, cur, f), previous: normPanel(profile, prv, prevF), range: { from: f.from, to: f.to, g: f.g } }
+  const [cur, prv, first] = await Promise.all([
+    be.systemPanel(f, profile, f.g), be.systemPanel(prevF, profile, f.g), fetchFirstDay(f),
+  ])
+  return {
+    profile, current: normPanel(profile, cur, f, first), previous: normPanel(profile, prv, prevF, first),
+    range: { from: f.from, to: f.to, g: f.g },
+  }
 }
 
-function normPanel(profile, raw, f) {
+function normPanel(profile, raw, f, first) {
+  const start = chartStart(first, f)
   const o = raw ?? {}
   const byBucket = new Map((o.series ?? []).map((r) => [day(r.bucket), r]))
   const keys = PANEL_SERIES[profile]
   return {
     ...o,
     kpis: Object.fromEntries(Object.entries(o.kpis ?? {}).map(([k, v]) => [k, num(v)])),
-    series: bucketsBetween(f.from, f.to, f.g).map((b) => ({
-      bucket: b, ...Object.fromEntries(keys.map((k) => [k, num(byBucket.get(b)?.[k])])),
+    chartFrom: start,
+    series: bucketsBetween(start, f.to, f.g).map((b) => ({
+      bucket: b, complete: isCompleteBucket(b, f.g, start, f.to),
+      ...Object.fromEntries(keys.map((k) => [k, num(byBucket.get(b)?.[k])])),
     })),
   }
 }

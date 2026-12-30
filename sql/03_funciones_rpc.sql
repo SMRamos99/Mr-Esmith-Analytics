@@ -73,13 +73,18 @@ create or replace function public.analytics_heatmap(
   p_from date, p_to date, p_tenants text[] default null, p_systems text[] default null)
 returns table (dow int, hour int, events bigint)
 language sql stable security invoker set search_path = public as $$
-  select (extract(isodow from e.ts at time zone 'America/Lima')::int - 1) as dow,
-         extract(hour from e.ts at time zone 'America/Lima')::int as hour,
+  -- Lima es UTC-5 todo el año (sin horario de verano): restar 5 h es ~6x más rápido que
+  -- convertir con 'America/Lima' fila por fila (con 250k filas el heatmap pasaba el statement_timeout).
+  select (extract(isodow from l.t)::int - 1) as dow,
+         extract(hour from l.t)::int as hour,
          count(*)
-  from public.analytics_events e
-  where e.day between p_from and p_to
-    and (p_tenants is null or e.tenant = any (p_tenants))
-    and (p_systems is null or e.system = any (p_systems))
+  from (
+    select (e.ts at time zone 'UTC') - interval '5 hours' as t
+    from public.analytics_events e
+    where e.day between p_from and p_to
+      and (p_tenants is null or e.tenant = any (p_tenants))
+      and (p_systems is null or e.system = any (p_systems))
+  ) l
   group by 1, 2;
 $$;
 
